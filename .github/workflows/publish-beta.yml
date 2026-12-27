@@ -19,8 +19,8 @@ jobs:
           fetch-depth: 0
       - name: Publish cleaned source
         run: |
-          curl -fL --retry 3 --max-time 180 -o /tmp/source.zip 'https://aka.doubaocdn.com/s/dGfoZuyybB'
-          echo '78428d81b3d5012498a1aefb20ccdf29  /tmp/source.zip' | md5sum -c -
+          curl -fL --retry 3 --max-time 180 -o /tmp/source.zip 'https://aka.doubaocdn.com/s/UQsnLKgZiV'
+          echo '6b3f2c964e2d0a80a44bbe7cba3ff084  /tmp/source.zip' | md5sum -c -
           rm -rf /tmp/src_extract && mkdir -p /tmp/src_extract
           unzip -q /tmp/source.zip -d /tmp/src_extract
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
@@ -29,7 +29,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m '更新至 v6.2.15Beta (vc28)：权限授权设置直接跳转'
+            git commit -m '更新至 v6.2.15Beta (vc29)：移除搜歌名、字段多源检索与新版 GitHub 首页'
             git pull --rebase origin main
             git push origin HEAD:main
           fi
@@ -37,9 +37,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -fL --retry 3 --max-time 180 -o LyricTag-6.2.15Beta.apk 'https://aka.doubaocdn.com/s/t78CumXcdE'
-          echo '52b22b3c6d7df71fd36fa41e03a67273  LyricTag-6.2.15Beta.apk' | md5sum -c -
-          NOTES='歌词标签 v6.2.15Beta（versionCode 28）：申请关键权限跳转系统设置时不再弹出“即将离开应用”的确认框；保留每次进入应用被动检测关键权限并重新申请、四语言、磨砂玻璃、弹窗背景模糊、输入框聚焦动效与热更新增强等功能。'
+          curl -fL --retry 3 --max-time 180 -o LyricTag-6.2.15Beta.apk 'https://aka.doubaocdn.com/s/UaGG8L5eBN'
+          echo 'c8d6a7832149fca72a3ee78e2dd2c81a  LyricTag-6.2.15Beta.apk' | md5sum -c -
+          NOTES='歌词标签 v6.2.15Beta（versionCode 29）：编辑页移除“搜歌名”，只保留“搜歌词”“搜封面”；字段检索接入网易云音乐、QQ 音乐、酷狗音乐与 iTunes 多源并按相关度排序；GitHub 首页重做，新增横幅与实机界面预览。'
           if ! gh release view v6.2.15Beta >/dev/null 2>&1; then
             gh release create v6.2.15Beta --title '歌词标签 v6.2.15Beta' --notes "$NOTES" --target main
           else
