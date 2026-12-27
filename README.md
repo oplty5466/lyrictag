@@ -6,7 +6,7 @@ Android 本地音乐标签编辑器，支持 MP3 / FLAC / M4A 标签与封面编
 
 - 最新版本：v6.2.15（versionCode 25）
 - 发布页面：https://github.com/oplty5466/lyrictag/releases/tag/v6.2.15
-- 安装包：`歌词标签_6.2.15.apk`
+- 安装包：`LyricTag-6.2.15.apk`（直接下载：https://github.com/oplty5466/lyrictag/releases/download/v6.2.15/LyricTag-6.2.15.apk）
 - MD5：`4756f7deec19c6e30af85afd3e9eda83`
 
 ## v6.2.15 更新说明
