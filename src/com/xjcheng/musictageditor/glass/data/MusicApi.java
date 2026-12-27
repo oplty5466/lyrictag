@@ -1,0 +1,735 @@
+package com.xjcheng.musictageditor.glass.data;
+
+import android.content.Context;
+import android.util.Base64;
+import com.xjcheng.musictageditor.glass.EditorActivity;
+import com.xjcheng.musictageditor.glass.Prefs;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+public final class MusicApi {
+    private static final String UA = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
+
+    public static class Result {
+        public String title = "";
+        public String artist = "";
+        public String album = "";
+        public String year = "";
+        public String coverUrl = "";
+        public String source = "";
+        public long id = 0;
+        public String extra = "";
+        public long durationMs = 0;
+    }
+
+    private MusicApi() {
+    }
+
+    public static List<Result> searchAll(Context context, String str, int i, int i2) {
+        ArrayList arrayList = new ArrayList();
+        if (str != null && !str.trim().isEmpty()) {
+            if (i2 <= 0) {
+                i2 = 12;
+            }
+            boolean neteaseEnabled = Prefs.neteaseEnabled(context);
+            boolean itunesEnabled = Prefs.itunesEnabled(context);
+            if (!neteaseEnabled && !itunesEnabled) {
+                neteaseEnabled = true;
+            }
+            if (neteaseEnabled) {
+                try {
+                    arrayList.addAll(searchNetEase(str, i, i2));
+                } catch (Throwable unused) {
+                }
+            }
+            if (itunesEnabled) {
+                try {
+                    if (i > 0) {
+                        arrayList.addAll(searchItunes(str, i, Math.min(i2, 6)));
+                    } else if (arrayList.size() < i2) {
+                        arrayList.addAll(searchItunes(str, 0, Math.min(i2, 8)));
+                    }
+                } catch (Throwable unused2) {
+                }
+            }
+        }
+        if (i <= 0) {
+            rankResults(arrayList, str);
+        }
+        return arrayList;
+    }
+
+    private static String normText(String s) {
+        if (s == null) {
+            return "";
+        }
+        return s.toLowerCase(Locale.ROOT).replaceAll("[\\s\\(\\)\\[\\]【】《》<>·•\\-_/\\\\,，.。!！?？:：;；'\"“”‘’]+", "");
+    }
+
+    public static int relevance(Result r, String query) {
+        if (r == null || query == null) {
+            return 0;
+        }
+        String q = normText(query);
+        if (q.length() == 0) {
+            return 0;
+        }
+        String title = normText(r.title);
+        String artist = normText(r.artist);
+        String album = normText(r.album);
+        int score = 0;
+        if (title.length() > 0) {
+            if (title.equals(q)) {
+                score += 120;
+            } else if (q.startsWith(title) && title.length() >= 2) {
+                score += 85;
+            } else if (title.startsWith(q)) {
+                score += 78;
+            } else if (title.contains(q)) {
+                score += 62;
+            } else if (q.contains(title) && title.length() >= 2) {
+                score += 52;
+            }
+            if ((title + artist).equals(q) || (artist + title).equals(q)) {
+                score += 45;
+            }
+        }
+        String[] tokens = query.trim().toLowerCase(Locale.ROOT).split("[\\s/|,，]+");
+        for (String token : tokens) {
+            String nt = normText(token);
+            if (nt.length() == 0) {
+                continue;
+            }
+            if (title.equals(nt)) {
+                score += 36;
+            } else if (title.contains(nt)) {
+                score += 22;
+            } else if (artist.contains(nt)) {
+                score += 20;
+            } else if (album.contains(nt)) {
+                score += 6;
+            }
+        }
+        if (artist.length() > 0) {
+            if (artist.equals(q)) {
+                score += 70;
+            } else if (q.contains(artist)) {
+                score += 42;
+            } else if (artist.contains(q) && q.length() >= 2) {
+                score += 34;
+            }
+            if (title.length() > 0 && q.contains(title) && q.contains(artist)) {
+                score += 40;
+            }
+        }
+        if (album.length() > 0 && q.contains(album) && album.length() >= 2) {
+            score += 12;
+        }
+        if (r.year != null && r.year.length() == 4) {
+            score += 2;
+        }
+        if ("netease".equals(r.source)) {
+            score += 3;
+        } else if ("qq".equals(r.source)) {
+            score += 2;
+        } else if ("kugou".equals(r.source)) {
+            score += 1;
+        }
+        return score;
+    }
+
+    public static void rankResults(List<Result> list, final String query) {
+        if (list == null || list.size() <= 1) {
+            return;
+        }
+        try {
+            Collections.sort(list, new Comparator<Result>() {
+                @Override
+                public int compare(Result a, Result b) {
+                    int sa = relevance(a, query);
+                    int sb = relevance(b, query);
+                    if (sa != sb) {
+                        return sb - sa;
+                    }
+                    return 0;
+                }
+            });
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static List<Result> searchAllForCover(Context context, String str, int offset, int limit) {
+        if (offset > 0) {
+            return searchAll(context, str, offset, limit);
+        }
+        if (str == null || str.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        int lim = limit <= 0 ? 12 : limit;
+        List<Result> ne = new ArrayList<>();
+        List<Result> qq = new ArrayList<>();
+        List<Result> kg = new ArrayList<>();
+        List<Result> it = new ArrayList<>();
+        if (Prefs.neteaseEnabled(context)) {
+            try {
+                ne = searchNetEase(str, 0, Math.max(12, lim));
+            } catch (Throwable unused) {
+            }
+        }
+        if (Prefs.qqEnabled(context)) {
+            try {
+                qq = searchQQ(str, Math.max(4, Math.min(6, lim)));
+            } catch (Throwable unused2) {
+            }
+        }
+        if (Prefs.kugouEnabled(context)) {
+            try {
+                kg = searchKugou(str, 0, Math.max(8, Math.min(12, lim)));
+            } catch (Throwable unused3) {
+            }
+        }
+        if (Prefs.itunesEnabled(context)) {
+            try {
+                it = searchItunes(str, 0, Math.min(lim, 6));
+            } catch (Throwable unused4) {
+            }
+        }
+        ArrayList<Result> merged = new ArrayList<>();
+        merged.addAll(ne);
+        merged.addAll(qq);
+        merged.addAll(kg);
+        merged.addAll(it);
+        if (merged.isEmpty()) {
+            try {
+                merged.addAll(searchNetEase(str, 0, lim));
+            } catch (Throwable unused5) {
+            }
+        }
+        rankResults(merged, str);
+        return merged;
+    }
+
+    public static List<Result> searchAllForLyrics(Context context, String str, int offset, int limit) {
+        if (offset > 0) {
+            return searchAll(context, str, offset, limit);
+        }
+        if (str == null || str.trim().isEmpty()) {
+            return new ArrayList<>();
+        }
+        int lim = limit <= 0 ? 12 : limit;
+        List<Result> ne = new ArrayList<>();
+        List<Result> qq = new ArrayList<>();
+        List<Result> kg = new ArrayList<>();
+        if (Prefs.neteaseEnabled(context)) {
+            try {
+                ne = searchNetEase(str, 0, Math.max(12, lim));
+            } catch (Throwable unused) {
+            }
+        }
+        if (Prefs.qqEnabled(context)) {
+            try {
+                qq = searchQQ(str, Math.max(4, Math.min(6, lim)));
+            } catch (Throwable unused2) {
+            }
+        }
+        if (Prefs.kugouEnabled(context)) {
+            try {
+                kg = searchKugou(str, 0, Math.max(8, Math.min(12, lim)));
+            } catch (Throwable unused3) {
+            }
+        }
+        ArrayList<Result> merged = new ArrayList<>();
+        merged.addAll(ne);
+        merged.addAll(qq);
+        merged.addAll(kg);
+        if (merged.isEmpty()) {
+            try {
+                merged.addAll(searchNetEase(str, 0, lim));
+            } catch (Throwable unused4) {
+            }
+        }
+        rankResults(merged, str);
+        return merged;
+    }
+
+    public static List<Result> searchQQ(String str, int limit) throws Exception {
+        ArrayList<Result> out = new ArrayList<>();
+        String url = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?key=" + enc(str) + "&format=json&inCharset=utf8&outCharset=utf-8&utf8=1";
+        JSONObject data = new JSONObject(httpGet(url, "https://y.qq.com/")).optJSONObject("data");
+        JSONObject song = data == null ? null : data.optJSONObject("song");
+        JSONArray arr = song == null ? null : song.optJSONArray("itemlist");
+        if ((arr == null || arr.length() == 0) && str != null) {
+            String shortKey = str.trim();
+            int cut = shortKey.indexOf(' ');
+            if (cut < 0) {
+                cut = shortKey.indexOf('/');
+            }
+            if (cut > 0) {
+                shortKey = shortKey.substring(0, cut).trim();
+                if (shortKey.length() > 0) {
+                    String url2 = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?key=" + enc(shortKey) + "&format=json&inCharset=utf8&outCharset=utf-8&utf8=1";
+                    JSONObject data2 = new JSONObject(httpGet(url2, "https://y.qq.com/")).optJSONObject("data");
+                    JSONObject song2 = data2 == null ? null : data2.optJSONObject("song");
+                    arr = song2 == null ? null : song2.optJSONArray("itemlist");
+                }
+            }
+        }
+        if (arr == null) {
+            return out;
+        }
+        int max = Math.max(1, limit);
+        for (int i = 0; i < arr.length() && out.size() < max; i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            String mid = o.optString("mid", "");
+            String name = stripTags(o.optString("name", ""));
+            String singer = stripTags(o.optString("singer", ""));
+            if (mid.length() == 0 || name.length() == 0) {
+                continue;
+            }
+            Result r = new Result();
+            r.source = "qq";
+            r.extra = mid;
+            r.title = name;
+            r.artist = singer;
+            try {
+                String detail = httpGet("https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg?songmid=" + enc(mid) + "&format=json", "https://y.qq.com/");
+                JSONArray d = new JSONObject(detail).optJSONArray("data");
+                if (d != null && d.length() > 0) {
+                    JSONObject s = d.optJSONObject(0);
+                    if (s != null) {
+                        String n = stripTags(s.optString("name", ""));
+                        if (n.length() > 0) {
+                            r.title = n;
+                        }
+                        JSONArray singers = s.optJSONArray("singer");
+                        if (singers != null && singers.length() > 0) {
+                            StringBuilder sb = new StringBuilder();
+                            for (int j = 0; j < singers.length(); j++) {
+                                JSONObject sg = singers.optJSONObject(j);
+                                if (sg != null) {
+                                    if (sb.length() > 0) {
+                                        sb.append(" / ");
+                                    }
+                                    sb.append(stripTags(sg.optString("name", "")));
+                                }
+                            }
+                            if (sb.length() > 0) {
+                                r.artist = sb.toString();
+                            }
+                        }
+                        JSONObject album = s.optJSONObject("album");
+                        if (album != null) {
+                            r.album = stripTags(album.optString("name", ""));
+                            String amid = album.optString("mid", "");
+                            if (amid.length() > 0) {
+                                r.coverUrl = "https://y.gtimg.cn/music/photo_new/T002R500x500M000" + amid + ".jpg";
+                            }
+                            String pub = album.optString("time_public", "");
+                            if (pub.length() >= 4) {
+                                r.year = pub.substring(0, 4);
+                            }
+                        }
+                    }
+                }
+            } catch (Throwable unused) {
+            }
+            out.add(r);
+        }
+        return out;
+    }
+
+    public static List<Result> searchKugou(String str, int offset, int limit) throws Exception {
+        ArrayList<Result> out = new ArrayList<>();
+        int size = Math.max(1, limit);
+        int page = Math.max(0, offset) / size + 1;
+        String url = "https://songsearch.kugou.com/song_search_v2?keyword=" + enc(str) + "&page=" + page + "&pagesize=" + size + "&platform=WebFilter&format=json";
+        JSONObject data = new JSONObject(httpGet(url, "https://www.kugou.com/")).optJSONObject("data");
+        JSONArray lists = data == null ? null : data.optJSONArray("lists");
+        if (lists == null) {
+            return out;
+        }
+        for (int i = 0; i < lists.length(); i++) {
+            JSONObject o = lists.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            String name = stripTags(o.optString("SongName", ""));
+            String singer = stripTags(o.optString("SingerName", ""));
+            if (name.length() == 0) {
+                continue;
+            }
+            Result r = new Result();
+            r.source = "kugou";
+            r.extra = o.optString("FileHash", o.optString("HQFileHash", ""));
+            r.durationMs = o.optLong("Duration", 0L) * 1000L;
+            r.title = name;
+            r.artist = singer;
+            r.album = stripTags(o.optString("AlbumName", ""));
+            String img = o.optString("Image", "");
+            if (img.length() > 0) {
+                img = img.replace("{size}", "500").replace("http://", "https://");
+            }
+            r.coverUrl = img;
+            try {
+                r.id = o.optLong("ID", 0);
+            } catch (Throwable unused) {
+            }
+            out.add(r);
+        }
+        return out;
+    }
+
+    private static String stripTags(String s) {
+        if (s == null) {
+            return "";
+        }
+        return s.replaceAll("<[^>]+>", "").trim();
+    }
+
+    public static List<Result> searchNetEase(String str, int i, int i2) throws Exception {
+        JSONArray optJSONArray;
+        ArrayList arrayList = new ArrayList();
+        JSONObject optJSONObject = new JSONObject(httpGet("https://music.163.com/api/cloudsearch/pc?s=" + enc(str) + "&type=1&offset=" + Math.max(0, i) + "&limit=" + Math.max(1, i2), "https://music.163.com/")).optJSONObject("result");
+        if (optJSONObject == null || (optJSONArray = optJSONObject.optJSONArray("songs")) == null) {
+            return arrayList;
+        }
+        for (int i3 = 0; i3 < optJSONArray.length(); i3++) {
+            JSONObject optJSONObject2 = optJSONArray.optJSONObject(i3);
+            if (optJSONObject2 != null) {
+                Result result = new Result();
+                result.source = "netease";
+                result.id = optJSONObject2.optLong("id");
+                result.title = optJSONObject2.optString("name");
+                JSONArray optJSONArray2 = optJSONObject2.optJSONArray("ar");
+                if (optJSONArray2 == null) {
+                    optJSONArray2 = optJSONObject2.optJSONArray("artists");
+                }
+                StringBuilder sb = new StringBuilder();
+                if (optJSONArray2 != null) {
+                    for (int i4 = 0; i4 < optJSONArray2.length(); i4++) {
+                        JSONObject optJSONObject3 = optJSONArray2.optJSONObject(i4);
+                        if (optJSONObject3 != null) {
+                            if (sb.length() > 0) {
+                                sb.append(" / ");
+                            }
+                            sb.append(optJSONObject3.optString("name"));
+                        }
+                    }
+                }
+                result.artist = sb.toString();
+                JSONObject optJSONObject4 = optJSONObject2.optJSONObject("al");
+                if (optJSONObject4 == null) {
+                    optJSONObject4 = optJSONObject2.optJSONObject(EditorActivity.EXTRA_ALBUM);
+                }
+                long optLong = optJSONObject2.optLong("publishTime", 0L);
+                if (optJSONObject4 != null) {
+                    result.album = optJSONObject4.optString("name");
+                    result.coverUrl = optJSONObject4.optString("picUrl");
+                    if (optLong <= 0) {
+                        optLong = optJSONObject4.optLong("publishTime", 0L);
+                    }
+                }
+                if (optLong > 0) {
+                    try {
+                        result.year = new SimpleDateFormat("yyyy", Locale.ROOT).format(new Date(optLong));
+                    } catch (Throwable unused) {
+                    }
+                }
+                arrayList.add(result);
+            }
+        }
+        return arrayList;
+    }
+
+    public static List<Result> searchItunes(String str, int i, int i2) throws Exception {
+        ArrayList arrayList = new ArrayList();
+        JSONArray optJSONArray = new JSONObject(httpGet("https://itunes.apple.com/search?term=" + enc(str) + "&media=music&limit=" + Math.max(1, i2) + "&offset=" + Math.max(0, i) + "&country=CN", null)).optJSONArray("results");
+        if (optJSONArray == null) {
+            return arrayList;
+        }
+        for (int i3 = 0; i3 < optJSONArray.length(); i3++) {
+            JSONObject optJSONObject = optJSONArray.optJSONObject(i3);
+            if (optJSONObject != null) {
+                Result result = new Result();
+                result.source = "itunes";
+                result.title = optJSONObject.optString("trackName");
+                result.artist = optJSONObject.optString("artistName");
+                result.album = optJSONObject.optString("collectionName");
+                String optString = optJSONObject.optString("releaseDate");
+                if (optString != null && optString.length() >= 4) {
+                    result.year = optString.substring(0, 4);
+                }
+                String optString2 = optJSONObject.optString("artworkUrl100");
+                if (optString2 != null) {
+                    optString2 = optString2.replace("100x100bb", "600x600bb");
+                }
+                result.coverUrl = optString2;
+                arrayList.add(result);
+            }
+        }
+        return arrayList;
+    }
+
+    public static String fetchLyrics(Result result) {
+        if (result == null) {
+            return null;
+        }
+        if (result.id > 0 && "netease".equals(result.source)) {
+            try {
+                String lyricsNetEase = lyricsNetEase(result.id);
+                if (lyricsNetEase != null) {
+                    if (lyricsNetEase.trim().length() > 0) {
+                        return lyricsNetEase;
+                    }
+                }
+            } catch (Throwable unused) {
+            }
+        }
+        if ("qq".equals(result.source) && result.extra != null && result.extra.length() > 0) {
+            try {
+                String lyricsQq = lyricsQQ(result.extra);
+                if (lyricsQq != null && lyricsQq.trim().length() > 0) {
+                    return lyricsQq;
+                }
+            } catch (Throwable unused2) {
+            }
+        }
+        if ("kugou".equals(result.source) && result.extra != null && result.extra.length() > 0) {
+            try {
+                String lyricsKg = lyricsKugou(result.extra, result.durationMs);
+                if (lyricsKg != null && lyricsKg.trim().length() > 0) {
+                    return lyricsKg;
+                }
+            } catch (Throwable unused3) {
+            }
+        }
+        try {
+            String lyricsLrclib = lyricsLrclib(result.title, result.artist);
+            if (lyricsLrclib != null) {
+                if (lyricsLrclib.trim().length() > 0) {
+                    return lyricsLrclib;
+                }
+            }
+        } catch (Throwable unused2) {
+        }
+        return null;
+    }
+
+    public static String lyricsNetEase(long j) throws Exception {
+        String optString;
+        JSONObject optJSONObject = new JSONObject(httpGet("https://music.163.com/api/song/lyric?id=" + j + "&lv=1&kv=1&tv=-1", "https://music.163.com/")).optJSONObject("lrc");
+        if (optJSONObject == null || (optString = optJSONObject.optString("lyric")) == null || optString.trim().length() <= 0) {
+            return null;
+        }
+        return optString;
+    }
+
+    public static String lyricsQQ(String mid) throws Exception {
+        String url = "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=" + enc(mid) + "&format=json&nobase64=1";
+        JSONObject j = new JSONObject(httpGet(url, "https://y.qq.com/"));
+        String lyric = j.optString("lyric", "");
+        if (lyric == null || lyric.trim().length() == 0) {
+            return null;
+        }
+        return decodeHtml(lyric);
+    }
+
+    public static String lyricsKugou(String hash, long durationMs) throws Exception {
+        String searchUrl = "https://krcs.kugou.com/search?ver=1&man=yes&client=mobi&keyword=&duration=" + Math.max(0L, durationMs) + "&hash=" + enc(hash);
+        JSONArray arr = new JSONObject(httpGet(searchUrl, "https://www.kugou.com/")).optJSONArray("candidates");
+        if (arr == null || arr.length() == 0) {
+            return null;
+        }
+        JSONObject c = arr.optJSONObject(0);
+        if (c == null) {
+            return null;
+        }
+        String id = c.optString("id", "");
+        String accesskey = c.optString("accesskey", "");
+        if (id.length() == 0 || accesskey.length() == 0) {
+            return null;
+        }
+        String dlUrl = "https://lyrics.kugou.com/download?ver=1&client=pc&id=" + enc(id) + "&accesskey=" + enc(accesskey) + "&fmt=lrc&charset=utf8";
+        JSONObject dl = new JSONObject(httpGet(dlUrl, "https://www.kugou.com/"));
+        String content = dl.optString("content", "");
+        if (content == null || content.length() == 0) {
+            return null;
+        }
+        byte[] bytes = Base64.decode(content, Base64.DEFAULT);
+        String lyric = new String(bytes, "UTF-8");
+        if (lyric.trim().length() == 0) {
+            return null;
+        }
+        return lyric;
+    }
+
+    private static String decodeHtml(String s) {
+        if (s == null) {
+            return "";
+        }
+        String out = s.replace("&#10;", "\n").replace("&#13;", "").replace("&#39;", "'").replace("&apos;", "'").replace("&quot;", "\"").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&");
+        Matcher m = Pattern.compile("&#(\\d+);").matcher(out);
+        StringBuffer sb = new StringBuffer();
+        while (m.find()) {
+            try {
+                m.appendReplacement(sb, Matcher.quoteReplacement(new String(Character.toChars(Integer.parseInt(m.group(1))))));
+            } catch (Throwable unused) {
+                m.appendReplacement(sb, Matcher.quoteReplacement(m.group(0)));
+            }
+        }
+        m.appendTail(sb);
+        return sb.toString();
+    }
+
+    public static String lyricsLrclib(String str, String str2) throws Exception {
+        StringBuilder sb = new StringBuilder("https://lrclib.net/api/search?track_name=");
+        if (str == null) {
+            str = "";
+        }
+        sb.append(enc(str));
+        sb.append("&artist_name=");
+        if (str2 == null) {
+            str2 = "";
+        }
+        sb.append(enc(str2));
+        JSONArray jSONArray = new JSONArray(httpGet(sb.toString(), null));
+        for (int i = 0; i < jSONArray.length(); i++) {
+            JSONObject optJSONObject = jSONArray.optJSONObject(i);
+            if (optJSONObject != null) {
+                String optString = optJSONObject.optString("syncedLyrics");
+                if (optString == null || optString.trim().isEmpty()) {
+                    optString = optJSONObject.optString("plainLyrics");
+                }
+                if (optString != null && optString.trim().length() > 0) {
+                    return optString;
+                }
+            }
+        }
+        return null;
+    }
+
+    public static String downloadCoverToCache(File file, Result result) {
+        if (result != null && result.coverUrl != null && !result.coverUrl.isEmpty()) {
+            try {
+                String str = result.coverUrl;
+                if (str.contains("music.126.net")) {
+                    StringBuilder sb = new StringBuilder();
+                    sb.append(str);
+                    sb.append(str.contains("?") ? "&" : "?");
+                    sb.append("param=600y600");
+                    str = sb.toString();
+                }
+                byte[] httpGetBytes = httpGetBytes(str, null);
+                if (httpGetBytes != null && httpGetBytes.length >= 500) {
+                    File file2 = new File(file, "cover_dl_" + System.currentTimeMillis() + ".img");
+                    FileOutputStream fileOutputStream = new FileOutputStream(file2);
+                    fileOutputStream.write(httpGetBytes);
+                    fileOutputStream.close();
+                    return file2.getAbsolutePath();
+                }
+            } catch (Throwable unused) {
+            }
+        }
+        return null;
+    }
+
+    public static String resolutionLabel(String str) {
+        Matcher matcher = null;
+        if (str == null) {
+            return "";
+        }
+        try {
+            matcher = Pattern.compile("(\\d{2,4})x(\\d{2,4})bb").matcher(str);
+        } catch (Throwable unused) {
+        }
+        if (matcher != null && matcher.find()) {
+            return matcher.group(1) + "×" + matcher.group(2);
+        }
+        Matcher matcher2 = Pattern.compile("param=(\\d{2,4})y(\\d{2,4})").matcher(str);
+        if (matcher2.find()) {
+            return matcher2.group(1) + "×" + matcher2.group(2);
+        }
+        Matcher matcher3 = Pattern.compile("T002R(\\d{2,4})x(\\d{2,4})").matcher(str);
+        if (matcher3.find()) {
+            return matcher3.group(1) + "×" + matcher3.group(2);
+        }
+        return "";
+    }
+
+    private static String enc(String str) {
+        try {
+            return URLEncoder.encode(str == null ? "" : str, "UTF-8");
+        } catch (Exception unused) {
+            return str;
+        }
+    }
+
+    private static HttpURLConnection open(String str, String str2) throws IOException {
+        HttpURLConnection httpURLConnection = (HttpURLConnection) new URL(str).openConnection();
+        httpURLConnection.setConnectTimeout(8000);
+        httpURLConnection.setReadTimeout(12000);
+        httpURLConnection.setInstanceFollowRedirects(true);
+        httpURLConnection.setRequestProperty("User-Agent", UA);
+        httpURLConnection.setRequestProperty("Accept", "*/*");
+        if (str2 != null) {
+            httpURLConnection.setRequestProperty("Referer", str2);
+        }
+        if (str.contains("music.163.com")) {
+            httpURLConnection.setRequestProperty("Cookie", "appver=1.5.0.75771; os=android");
+        }
+        return httpURLConnection;
+    }
+
+    private static byte[] httpGetBytes(String str, String str2) throws IOException {
+        HttpURLConnection open = open(str, str2);
+        try {
+            int responseCode = open.getResponseCode();
+            InputStream errorStream = (responseCode < 200 || responseCode >= 400) ? open.getErrorStream() : open.getInputStream();
+            if (errorStream != null) {
+                ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
+                byte[] bArr = new byte[8192];
+                while (true) {
+                    int read = errorStream.read(bArr);
+                    if (read <= 0) {
+                        errorStream.close();
+                        return byteArrayOutputStream.toByteArray();
+                    }
+                    byteArrayOutputStream.write(bArr, 0, read);
+                }
+            } else {
+                open.disconnect();
+                return null;
+            }
+        } finally {
+            open.disconnect();
+        }
+    }
+
+    private static String httpGet(String str, String str2) throws IOException {
+        byte[] httpGetBytes = httpGetBytes(str, str2);
+        if (httpGetBytes == null) {
+            return "";
+        }
+        return new String(httpGetBytes, "UTF-8");
+    }
+}
