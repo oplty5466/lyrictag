@@ -17,28 +17,33 @@ jobs:
       - uses: actions/checkout@v4
       - name: Publish cleaned source
         run: |
-          curl -fL --retry 3 --max-time 180 -o /tmp/source.zip 'https://aka.doubaocdn.com/s/C41kDs4Qnz'
-          echo '1bc24b7869c4dc75c07ee8cf4b16a032  /tmp/source.zip' | md5sum -c -
+          curl -fL --retry 3 --max-time 180 -o /tmp/source.zip 'https://aka.doubaocdn.com/s/U45hjwsOMr'
+          echo '23bd7f4f29ec626188922612a7b7687d  /tmp/source.zip' | md5sum -c -
           rm -rf /tmp/src_extract && mkdir -p /tmp/src_extract
           unzip -q /tmp/source.zip -d /tmp/src_extract
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec rm -rf {} +
           cp -a /tmp/src_extract/. ./
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
           if ! git diff --cached --quiet; then
-            git commit -m '整理源码并更新至 v6.2.15Beta'
+            git commit -m '整理源码并更新至 v6.2.15Beta（多语言、磨砂玻璃、热更新增强）'
             git push origin HEAD:main
           fi
       - name: Publish APK release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          curl -fL --retry 3 --max-time 180 -o LyricTag-6.2.15Beta.apk 'https://aka.doubaocdn.com/s/rPd6Mp9Ekf'
-          echo '2a47f1a1d61dc5b631b6468fce818a79  LyricTag-6.2.15Beta.apk' | md5sum -c -
+          curl -fL --retry 3 --max-time 180 -o LyricTag-6.2.15Beta.apk 'https://aka.doubaocdn.com/s/hAN2Gpmb85'
+          echo '1aecbedde01565f7442955426ae2f0df  LyricTag-6.2.15Beta.apk' | md5sum -c -
           if ! gh release view v6.2.15Beta >/dev/null 2>&1; then
             gh release create v6.2.15Beta \
               --title '歌词标签 v6.2.15Beta' \
-              --notes '整理源码并清理反编译冗余注释；还原简洁经典界面，移除磨砂玻璃、玻璃材质与椒盐音乐风格布局；保留音乐下载、24bit 登录、更新推送、歌曲删除与卡密校验等功能。' \
+              --notes '歌词标签 v6.2.15Beta：四语言（简体中文 / 繁體中文 / English / 日本語）；磨砂玻璃质感与弹窗背景模糊；修复首页筛选失效；修复底部菜单与弹窗弹出偏上再跳到底部的偏移问题；热更新支持版本名、应用名、桌面图标与界面文案覆盖；热更新状态仅显示 R4。' \
               --target main
+          else
+            gh release edit v6.2.15Beta \
+              --title '歌词标签 v6.2.15Beta' \
+              --notes '歌词标签 v6.2.15Beta：四语言（简体中文 / 繁體中文 / English / 日本語）；磨砂玻璃质感与弹窗背景模糊；修复首页筛选失效；修复底部菜单与弹窗弹出偏上再跳到底部的偏移问题；热更新支持版本名、应用名、桌面图标与界面文案覆盖；热更新状态仅显示 R4。'
           fi
           gh release upload v6.2.15Beta LyricTag-6.2.15Beta.apk --clobber
