@@ -53,6 +53,7 @@
 ### 基础设施层
 
 - `BaseActivity`：统一页面生命周期、圆角窗口、安全区、主题、卡密复核与页面过渡
+- `KeyPermissions`：各 Android 版本关键权限检测（音频读取 / 存储 / 所有文件访问）；首页每次 `onResume` 被动复查并重新申请
 - `Prefs`：SharedPreferences 配置读写
 - `Guard`：运行环境检测（网络、Root、代理 / 抓包）与拦截
 - `NoticeCenter`：公告与卡密弹窗下发及校验

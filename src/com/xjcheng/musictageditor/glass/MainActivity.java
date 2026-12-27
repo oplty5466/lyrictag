@@ -111,7 +111,8 @@ public class MainActivity extends BaseActivity {
     private boolean loading = false;
     private boolean initialScanNeeded = false;
     private boolean rowLaunching = false;
-    private boolean askedManage = false;
+    private boolean permissionDialogShowing = false;
+    private boolean permissionRequestInFlight = false;
     private boolean pendingReload = false;
     private int filteredCount = TAB_SONGS;
     private int tab = TAB_SONGS;
@@ -1056,6 +1057,10 @@ public class MainActivity extends BaseActivity {
             }
             return;
         }
+        if (!hasAccess()) {
+            askForAccess();
+            return;
+        }
         loadDailyQuote();
         UpdateCenter.retryPendingInstall(this);
         if (!this.noticeChecked) {
@@ -1068,19 +1073,14 @@ public class MainActivity extends BaseActivity {
                 }
             });
         }
-        if (hasAccess()) {
-            if (this.loading) {
-                return;
-            }
-            if (this.all.isEmpty() || this.pendingReload || this.initialScanNeeded) {
-                this.pendingReload = false;
-                this.initialScanNeeded = false;
-                loadSongs(false);
-                return;
-            }
+        if (this.loading) {
             return;
         }
-        askForAccess();
+        if (this.all.isEmpty() || this.pendingReload || this.initialScanNeeded) {
+            this.pendingReload = false;
+            this.initialScanNeeded = false;
+            loadSongs(false);
+        }
     }
 
     @Override
@@ -1096,44 +1096,124 @@ public class MainActivity extends BaseActivity {
     }
 
     public boolean hasAccess() {
-        if (Build.VERSION.SDK_INT >= 30) {
-            try {
-                if (Environment.isExternalStorageManager()) {
-                    return true;
-                }
-            } catch (Throwable th) {
-            }
-        }
-        if (Build.VERSION.SDK_INT >= 33) {
-            if (checkSelfPermission("android.permission.READ_MEDIA_AUDIO") == 0) {
-                return true;
-            }
-        } else if (Build.VERSION.SDK_INT < 23 || checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == 0) {
-            return true;
-        }
-        return false;
+        return KeyPermissions.hasAll(this);
     }
 
+    /** 每次回到首页被动复查关键权限；缺失时重新申请或引导到系统设置。 */
     public void askForAccess() {
-        String str;
-        if (Build.VERSION.SDK_INT >= 30 && !this.askedManage) {
-            this.askedManage = true;
-            Ui.dialog(this, "需要文件访问权限", "用于读取本地音乐文件，并在保存时写回标签（仅在本机处理，不会上传）。请在接下来的页面中为「歌词标签」开启「所有文件访问」权限。", "去授权", new Runnable() {
-                @Override
-                public void run() {
-                    MainActivity.this.openManageSettings();
-                }
-            }, "稍后").show();
+        if (isFinishing() || isDestroyed() || this.permissionDialogShowing) {
+            return;
         }
-        if (Build.VERSION.SDK_INT >= 23) {
-            if (Build.VERSION.SDK_INT >= 33) {
-                str = "android.permission.READ_MEDIA_AUDIO";
-            } else {
-                str = "android.permission.READ_EXTERNAL_STORAGE";
+        String[] missing = KeyPermissions.missingRuntime(this);
+        if (missing.length > 0) {
+            boolean settingsOnly = false;
+            for (String permission : missing) {
+                if (Build.VERSION.SDK_INT >= 23
+                        && KeyPermissions.wasRequested(this, permission)
+                        && !shouldShowRequestPermissionRationale(permission)) {
+                    settingsOnly = true;
+                    break;
+                }
             }
-            if (checkSelfPermission(str) != 0) {
-                requestPermissions(new String[]{str}, REQ_STORAGE);
+            if (settingsOnly) {
+                showPermissionSettingsDialog();
+                return;
             }
+            if (this.permissionRequestInFlight) {
+                return;
+            }
+            for (String permission : missing) {
+                KeyPermissions.markRequested(this, permission);
+            }
+            this.permissionRequestInFlight = true;
+            try {
+                requestPermissions(missing, REQ_STORAGE);
+            } catch (Throwable th) {
+                this.permissionRequestInFlight = false;
+                showPermissionSettingsDialog();
+            }
+            return;
+        }
+        if (KeyPermissions.needsAllFiles(this)) {
+            showManageAccessDialog();
+            return;
+        }
+        if (!this.loading && (this.all.isEmpty() || this.pendingReload || this.initialScanNeeded)) {
+            this.pendingReload = false;
+            this.initialScanNeeded = false;
+            loadSongs(false);
+        }
+    }
+
+    private void showManageAccessDialog() {
+        if (this.permissionDialogShowing || isFinishing() || isDestroyed()) {
+            return;
+        }
+        this.permissionDialogShowing = true;
+        Dialog dialog = Ui.dialog(this, "需要文件访问权限", "用于读取本地音乐文件，并在保存时写回标签（仅在本机处理，不会上传）。请在接下来的页面中为「歌词标签」开启「所有文件访问」权限。", "去授权", new Runnable() {
+            @Override
+            public void run() {
+                MainActivity.this.openManageSettings();
+            }
+        }, "稍后");
+        dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(android.content.DialogInterface dialogInterface) {
+                MainActivity.this.permissionDialogShowing = false;
+            }
+        });
+        dialog.show();
+    }
+
+    private void showRuntimeRationaleDialog() {
+        if (this.permissionDialogShowing || isFinishing() || isDestroyed()) {
+            return;
+        }
+        this.permissionDialogShowing = true;
+        Dialog dialog = Ui.dialog(this, "需要读取音乐权限", "需要读取本地音频文件才能扫描和编辑音乐标签，请允许访问音频文件。", "重新申请", new Runnable() {
+            @Override
+            public void run() {
+                MainActivity.this.permissionDialogShowing = false;
+                MainActivity.this.permissionRequestInFlight = false;
+                MainActivity.this.askForAccess();
+            }
+        }, "稍后");
+        dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(android.content.DialogInterface dialogInterface) {
+                MainActivity.this.permissionDialogShowing = false;
+            }
+        });
+        dialog.show();
+    }
+
+    private void showPermissionSettingsDialog() {
+        if (this.permissionDialogShowing || isFinishing() || isDestroyed()) {
+            return;
+        }
+        this.permissionDialogShowing = true;
+        Dialog dialog = Ui.dialog(this, "缺少必要权限", "未授予读取本地音乐所需权限，无法扫描与管理歌曲。请前往系统设置，在应用权限中开启。", "去设置", new Runnable() {
+            @Override
+            public void run() {
+                MainActivity.this.openAppSettings();
+            }
+        }, "稍后");
+        dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+            @Override
+            public void onDismiss(android.content.DialogInterface dialogInterface) {
+                MainActivity.this.permissionDialogShowing = false;
+            }
+        });
+        dialog.show();
+    }
+
+    public void openAppSettings() {
+        try {
+            Intent intent = new Intent("android.settings.APPLICATION_DETAILS_SETTINGS", Uri.parse("package:" + getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Throwable th) {
+            Ui.toast(this, "无法打开系统设置页面");
         }
     }
 
@@ -1150,10 +1230,35 @@ public class MainActivity extends BaseActivity {
     @Override
     public void onRequestPermissionsResult(int i, String[] strArr, int[] iArr) {
         super.onRequestPermissionsResult(i, strArr, iArr);
-        if (i == REQ_STORAGE && hasAccess()) {
+        if (i != REQ_STORAGE) {
+            return;
+        }
+        this.permissionRequestInFlight = false;
+        String[] missing = KeyPermissions.missingRuntime(this);
+        if (missing.length > 0) {
+            boolean settingsOnly = false;
+            for (String permission : missing) {
+                if (Build.VERSION.SDK_INT >= 23 && !shouldShowRequestPermissionRationale(permission)) {
+                    settingsOnly = true;
+                    break;
+                }
+            }
+            if (settingsOnly) {
+                showPermissionSettingsDialog();
+            } else {
+                showRuntimeRationaleDialog();
+            }
+            return;
+        }
+        if (KeyPermissions.needsAllFiles(this)) {
+            showManageAccessDialog();
+            return;
+        }
+        if (hasAccess() && !this.loading) {
             loadSongs(false);
         }
     }
+
     public void loadSongs(boolean z) {
         if (this.loading) {
             return;
