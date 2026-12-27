@@ -11,6 +11,7 @@ import com.xjcheng.musictageditor.glass.data.ErrorLog;
 import com.xjcheng.musictageditor.glass.data.TagHistory;
 import com.xjcheng.musictageditor.glass.ui.Toggle;
 import com.xjcheng.musictageditor.glass.ui.Ui;
+
 public class SettingsActivity extends BaseActivity {
     private static final int MATCH = -1;
     private static final int WRAP = -2;
@@ -18,6 +19,7 @@ public class SettingsActivity extends BaseActivity {
     private TextView encValue;
     private TextView errorValue;
     private TextView hiddenValue;
+    private TextView languageValue;
     private Toggle itToggle;
     private Toggle kgToggle;
     private View lastRowView;
@@ -53,6 +55,15 @@ public class SettingsActivity extends BaseActivity {
             @Override
             public void run() {
                 SettingsActivity.this.chooseTheme();
+            }
+        }));
+        card.addView(Ui.divider(this, 16));
+        TextView language = Ui.text(this, "", 15.0f, false, Theme.label2(this));
+        this.languageValue = language;
+        card.addView(navRow("语言", language, new Runnable() {
+            @Override
+            public void run() {
+                SettingsActivity.this.chooseLanguage();
             }
         }));
         linearLayout2.addView(card, new LinearLayout.LayoutParams(-1, -2));
@@ -220,7 +231,7 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         linearLayout2.addView(card5, new LinearLayout.LayoutParams(-1, -2));
-        TextView text9 = Ui.text(this, "歌词标签  v6.2.15Beta", 12.5f, false, Theme.label3(this));
+        TextView text9 = Ui.text(this, HotHooks.appName(this, "歌词标签") + "  v" + UpdateCenter.currentVersionName(this), 12.5f, false, Theme.label3(this));
         text9.setGravity(17);
         LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, -2);
         layoutParams3.topMargin = Ui.dp(this, 24.0f);
@@ -322,6 +333,10 @@ public class SettingsActivity extends BaseActivity {
         String str2;
         int themeMode = Prefs.themeMode(this);
         this.themeValue.setText(themeMode == 1 ? "浅色" : themeMode == 2 ? "深色" : "跟随系统");
+        if (this.languageValue != null) {
+            int languageMode = Prefs.languageMode(this);
+            this.languageValue.setText(languageMode == 0 ? "跟随系统" : Loc.labelForMode(languageMode));
+        }
         int minDurationSec = Prefs.minDurationSec(this);
         TextView textView = this.durValue;
         if (minDurationSec <= 0) {
@@ -362,11 +377,7 @@ public class SettingsActivity extends BaseActivity {
             String appliedName = HotHooks.appliedName(this);
             String str3 = "v" + UpdateCenter.currentVersionName(this);
             if (appliedVersion > 0) {
-                StringBuilder append = new StringBuilder().append(str3).append(" · 热更 ");
-                if (appliedName == null || appliedName.length() == 0) {
-                    appliedName = "r" + appliedVersion;
-                }
-                str3 = append.append(appliedName).toString();
+                str3 = str3 + " · " + normalizeHotfixTag(appliedName, appliedVersion);
             }
             this.updateValue.setText(str3);
         }
@@ -385,6 +396,42 @@ public class SettingsActivity extends BaseActivity {
                 }
             }, "取消").show();
         }
+    }
+
+    private static String normalizeHotfixTag(String name, int version) {
+        String tag = name == null ? "" : name.trim();
+        if (tag.length() == 0) {
+            return "R" + version;
+        }
+        if (tag.startsWith("r") || tag.startsWith("R")) {
+            tag = tag.substring(1);
+        } else {
+            int index = tag.toUpperCase(java.util.Locale.ROOT).lastIndexOf('R');
+            if (index >= 0 && index == tag.length() - 2 && Character.isDigit(tag.charAt(index + 1))) {
+                tag = tag.substring(index + 1);
+            } else {
+                return tag;
+            }
+        }
+        return "R" + tag;
+    }
+
+    public void chooseLanguage() {
+        final int[] iArr = {0, 1, 2, 3, 4};
+        String[] strArr = {"跟随系统", "简体中文", "繁體中文", "English", "日本語"};
+        Runnable[] runnableArr = new Runnable[5];
+        for (int i = 0; i < 5; i++) {
+            final int i2 = iArr[i];
+            runnableArr[i] = new Runnable() {
+                @Override
+                public void run() {
+                    Prefs.setLanguageMode(SettingsActivity.this, i2);
+                    Loc.init(SettingsActivity.this);
+                    SettingsActivity.this.recreate();
+                }
+            };
+        }
+        Ui.actionSheet(this, "语言", strArr, runnableArr).show();
     }
 
     public void chooseTheme() {

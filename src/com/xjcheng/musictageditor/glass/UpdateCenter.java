@@ -65,11 +65,16 @@ public final class UpdateCenter {
     }
 
     public static String currentVersionName(Activity activity) {
+        String raw;
         try {
-            return activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
+            raw = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
         } catch (Throwable th) {
-            return "6.0.0";
+            raw = "6.0.0";
         }
+        if (raw == null || raw.length() == 0) {
+            raw = "6.0.0";
+        }
+        return HotHooks.versionName(activity, raw);
     }
 
     public static void checkOnLaunch(final Activity activity) {
@@ -145,9 +150,9 @@ public final class UpdateCenter {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(0));
-            window.setDimAmount(dim);
             window.setWindowAnimations(R.style.DialogAnim);
         }
+        Ui.applyGlassDialog(dialog, dim > 0.3f ? 0.24f : dim);
         return dialog;
     }
 
@@ -306,7 +311,7 @@ public final class UpdateCenter {
         int pad = Ui.dp(activity, 20.0f);
         card.setPadding(pad, Ui.dp(activity, 20.0f), pad, Ui.dp(activity, 16.0f));
         card.addView(Ui.text(activity, "正在下载更新", 12.5f, true, Theme.accent(activity)));
-        TextView title = Ui.text(activity, "歌词标签 v" + info.versionName, 19.0f, true, Theme.label(activity));
+        TextView title = Ui.text(activity, HotHooks.appName(activity, "歌词标签") + " v" + info.versionName, 19.0f, true, Theme.label(activity));
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
         tlp.topMargin = Ui.dp(activity, 6.0f);
         card.addView(title, tlp);

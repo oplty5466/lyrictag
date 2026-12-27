@@ -9,6 +9,7 @@ import android.graphics.PorterDuff;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -17,6 +18,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
+import android.view.WindowManager;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.AnimationUtils;
 import android.view.animation.DecelerateInterpolator;
@@ -29,9 +31,11 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import com.xjcheng.musictageditor.glass.Loc;
 import com.xjcheng.musictageditor.glass.R;
 import com.xjcheng.musictageditor.glass.Theme;
 import java.lang.ref.WeakReference;
+
 public final class Ui {
     public static final int MATCH = -1;
     public static final int WRAP = -2;
@@ -42,6 +46,18 @@ public final class Ui {
     }
 
     private Ui() {
+    }
+
+    /** 统一承载本地化文本，动态 setText 也会经过 Loc 映射。 */
+    private static final class LocalTextView extends TextView {
+        LocalTextView(Context context) {
+            super(context);
+        }
+
+        @Override
+        public void setText(CharSequence text, BufferType type) {
+            super.setText(Loc.t(text), type);
+        }
     }
 
     public static int dp(Context context, float f) {
@@ -70,7 +86,7 @@ public final class Ui {
     }
 
     public static TextView text(Context context, CharSequence charSequence, float f, boolean z, int i) {
-        TextView textView = new TextView(context);
+        TextView textView = new LocalTextView(context);
         textView.setText(charSequence);
         textView.setTextSize(2, f);
         textView.setTextColor(i);
@@ -113,8 +129,27 @@ public final class Ui {
     public static LinearLayout card(Context context) {
         LinearLayout linearLayout = new LinearLayout(context);
         linearLayout.setOrientation(1);
-        linearLayout.setBackground(roundBg(context, Theme.card(context), 16.0f));
+        linearLayout.setBackground(new GlassDrawable(context, dp(context, 16.0f)));
         return linearLayout;
+    }
+
+    /** 为弹窗开启系统级背景模糊（Android 12+），低版本降级为半透明遮罩。 */
+    public static void applyGlassDialog(Dialog dialog, float dimAmount) {
+        if (dialog == null) {
+            return;
+        }
+        Window window = dialog.getWindow();
+        if (window == null) {
+            return;
+        }
+        try {
+            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+            if (Build.VERSION.SDK_INT >= 31) {
+                window.setBackgroundBlurRadius(dp(dialog.getContext(), 24.0f));
+            }
+        } catch (Throwable ignored) {
+        }
+        window.setDimAmount(dimAmount);
     }
 
     public static GradientDrawable rowBg(Context context, int i, int i2) {
@@ -251,13 +286,40 @@ public final class Ui {
         return text;
     }
 
+    /** 输入框聚焦时底色轻微染色并渐显强调描边（下划线模式从左向右展开）。 */
+    public static void bindFocusEffect(final EditText editText, final FocusDrawable drawable) {
+        editText.setBackground(drawable);
+        editText.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            private ValueAnimator animator;
+            private float current = 0.0f;
+
+            @Override
+            public void onFocusChange(View view, boolean hasFocus) {
+                if (this.animator != null) {
+                    this.animator.cancel();
+                }
+                this.animator = ValueAnimator.ofFloat(this.current, hasFocus ? 1.0f : 0.0f);
+                this.animator.setDuration(hasFocus ? 220L : 160L);
+                this.animator.setInterpolator(new DecelerateInterpolator());
+                this.animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                    @Override
+                    public void onAnimationUpdate(ValueAnimator animation) {
+                        current = ((Float) animation.getAnimatedValue()).floatValue();
+                        drawable.setProgress(current);
+                    }
+                });
+                this.animator.start();
+            }
+        });
+    }
+
     public static EditText fillEdit(Context context, String str) {
         EditText editText = new EditText(context);
-        editText.setHint(str);
+        editText.setHint(Loc.t(str));
         editText.setHintTextColor(Theme.label3(context));
         editText.setTextColor(Theme.label(context));
         editText.setTextSize(2, 16.0f);
-        editText.setBackground(roundBg(context, Theme.fill(context), 10.0f));
+        bindFocusEffect(editText, new FocusDrawable(context, 10.0f, false));
         editText.setPadding(dp(context, 12.0f), dp(context, 10.0f), dp(context, 12.0f), dp(context, 10.0f));
         editText.setSingleLine(true);
         return editText;
@@ -265,8 +327,8 @@ public final class Ui {
 
     public static EditText plainEdit(Context context, String str) {
         EditText editText = new EditText(context);
-        editText.setBackground(null);
-        editText.setHint(str);
+        bindFocusEffect(editText, new FocusDrawable(context, 0.0f, true));
+        editText.setHint(Loc.t(str));
         editText.setHintTextColor(Theme.label3(context));
         editText.setTextColor(Theme.label(context));
         editText.setTextSize(2, 16.0f);
@@ -452,14 +514,15 @@ public final class Ui {
             return;
         }
         CharSequence text = textView.getText();
-        if (text != null && charSequence != null && text.toString().contentEquals(charSequence)) {
+        String localized = Loc.t(charSequence);
+        if (text != null && localized != null && text.toString().contentEquals(localized)) {
             return;
         }
         textView.animate().cancel();
         textView.animate().alpha(0.0f).translationY(dp(textView.getContext(), -3.0f)).setDuration(90L).withEndAction(new Runnable() {
             @Override
             public void run() {
-                textView.setText(charSequence);
+                textView.setText(localized);
                 textView.setTranslationY(Ui.dp(textView.getContext(), 4.0f));
                 textView.animate().alpha(1.0f).translationY(0.0f).setDuration(160L).start();
             }
@@ -519,7 +582,7 @@ public final class Ui {
         }
         final TextView textView = new TextView(activity);
         textView.setTag("mtg_toast");
-        textView.setText(str);
+        textView.setText(Loc.t(str));
         textView.setTextSize(2, 14.0f);
         textView.setTextColor(-1);
         textView.setGravity(17);
@@ -564,9 +627,9 @@ public final class Ui {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(0));
-            window.setDimAmount(0.5f);
             window.setWindowAnimations(R.style.DialogAnim);
         }
+        applyGlassDialog(dialog, 0.24f);
         FrameLayout frameLayout = new FrameLayout(activity);
         frameLayout.setPadding(dp(activity, 24.0f), 0, dp(activity, 24.0f), 0);
         LinearLayout linearLayout = new LinearLayout(activity);
@@ -651,16 +714,25 @@ public final class Ui {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(0));
-            window.setDimAmount(0.4f);
-            window.setGravity(80);
-            window.setWindowAnimations(R.style.SheetAnim);
         }
-        LinearLayout linearLayout = new LinearLayout(activity);
+        applyGlassDialog(dialog, 0.22f);
+
+        final FrameLayout root = new FrameLayout(activity);
+        root.setClickable(true);
+        root.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                dialog.dismiss();
+            }
+        });
+
+        final LinearLayout linearLayout = new LinearLayout(activity);
         linearLayout.setOrientation(1);
+        linearLayout.setClickable(true);
         linearLayout.setPadding(dp(activity, 8.0f), dp(activity, 8.0f), dp(activity, 8.0f), dp(activity, 12.0f));
         LinearLayout linearLayout2 = new LinearLayout(activity);
         linearLayout2.setOrientation(1);
-        linearLayout2.setBackground(roundBg(activity, Theme.card2(activity), 16.0f));
+        linearLayout2.setBackground(new GlassDrawable(activity, dp(activity, 16.0f)));
         if (str != null && str.length() > 0) {
             TextView text = text(activity, str, 12.5f, false, Theme.label2(activity));
             text.setGravity(17);
@@ -714,7 +786,7 @@ public final class Ui {
             linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, -2));
         }
         LinearLayout linearLayout3 = new LinearLayout(activity);
-        linearLayout3.setBackground(roundBg(activity, Theme.card2(activity), 16.0f));
+        linearLayout3.setBackground(new GlassDrawable(activity, dp(activity, 16.0f)));
         TextView text3 = text(activity, "取消", 16.0f, true, Theme.accent(activity));
         text3.setGravity(17);
         text3.setPadding(dp(activity, 16.0f), dp(activity, 16.0f), dp(activity, 16.0f), dp(activity, 16.0f));
@@ -728,10 +800,27 @@ public final class Ui {
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.topMargin = dp(activity, 8.0f);
         linearLayout.addView(linearLayout3, layoutParams);
-        dialog.setContentView(linearLayout);
+
+        FrameLayout.LayoutParams sheetLp = new FrameLayout.LayoutParams(-1, -2, android.view.Gravity.BOTTOM);
+        root.addView(linearLayout, sheetLp);
+        dialog.setContentView(root);
         if (window != null) {
-            window.setLayout(-1, -2);
+            window.setLayout(-1, -1);
         }
+        // 从最终位置下方滑入，避免窗口先居中再跳到底部
+        linearLayout.setTranslationY(dp(activity, 72.0f));
+        linearLayout.setAlpha(0.0f);
+        dialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(android.content.DialogInterface dialogInterface) {
+                linearLayout.animate()
+                        .translationY(0.0f)
+                        .alpha(1.0f)
+                        .setDuration(240L)
+                        .setInterpolator(new DecelerateInterpolator())
+                        .start();
+            }
+        });
         return dialog;
     }
 
@@ -740,9 +829,9 @@ public final class Ui {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(0));
-            window.setDimAmount(0.5f);
             window.setWindowAnimations(R.style.DialogAnim);
         }
+        applyGlassDialog(dialog, 0.24f);
         FrameLayout frameLayout = new FrameLayout(activity);
         frameLayout.setPadding(dp(activity, 24.0f), 0, dp(activity, 24.0f), 0);
         LinearLayout linearLayout = new LinearLayout(activity);
@@ -754,7 +843,7 @@ public final class Ui {
         text.setGravity(17);
         linearLayout.addView(text, new LinearLayout.LayoutParams(-1, -2));
         final EditText fillEdit = fillEdit(activity, str2 == null ? "" : str2);
-        fillEdit.setHint(str2 != null ? str2 : "");
+        fillEdit.setHint(Loc.t(str2 != null ? str2 : ""));
         if (str3 != null) {
             fillEdit.setText(str3);
             fillEdit.setSelection(fillEdit.getText().length());

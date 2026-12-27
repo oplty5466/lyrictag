@@ -63,10 +63,10 @@ public final class Theme {
     }
 
     public static int glassFill(Context context) {
-        return isDark(context) ? 0xE61B1B1F : 0xE6FFFFFF;
+        return isDark(context) ? 0xE81C1C20 : 0xEDFFFFFF;
     }
 
     public static int glassBorder(Context context) {
-        return isDark(context) ? 0x26FFFFFF : 0x14000000;
+        return isDark(context) ? 0x38FFFFFF : 0x1F000000;
     }
 }

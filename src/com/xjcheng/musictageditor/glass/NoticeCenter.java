@@ -205,9 +205,9 @@ public final class NoticeCenter {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(0));
-            window.setDimAmount(dim);
             window.setWindowAnimations(R.style.DialogAnim);
         }
+        Ui.applyGlassDialog(dialog, dim > 0.3f ? 0.24f : dim);
         return dialog;
     }
 

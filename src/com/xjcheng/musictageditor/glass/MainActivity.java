@@ -38,6 +38,8 @@ import com.xjcheng.musictageditor.glass.Guard;
 import com.xjcheng.musictageditor.glass.data.CoverReader;
 import com.xjcheng.musictageditor.glass.data.MusicScanner;
 import com.xjcheng.musictageditor.glass.data.Song;
+import com.xjcheng.musictageditor.glass.ui.BlurUtil;
+import com.xjcheng.musictageditor.glass.ui.FocusDrawable;
 import com.xjcheng.musictageditor.glass.ui.GlassDrawable;
 import com.xjcheng.musictageditor.glass.ui.Spinner;
 import com.xjcheng.musictageditor.glass.ui.Thumb;
@@ -61,6 +63,7 @@ import java.util.Map;
 import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONObject;
+
 public class MainActivity extends BaseActivity {
     private static final int MATCH = -1;
     private static final String NONE_KEY = "\u0000";
@@ -151,7 +154,9 @@ public class MainActivity extends BaseActivity {
         Guard.Result check = Guard.check(this);
         if (!check.ok) {
             this.guardBlocked = true;
-            buildGuardBlock(check);
+            buildUi();
+            this.pageRoot.setAlpha(1.0f);
+            showRuntimeGuard(check);
             return;
         }
         buildUi();
@@ -249,12 +254,14 @@ public class MainActivity extends BaseActivity {
         LinearLayout linearLayout4 = new LinearLayout(this);
         linearLayout4.setOrientation(TAB_SONGS);
         linearLayout4.setGravity(16);
-        linearLayout4.setBackground(Ui.roundBg(this, Theme.fill(this), 25.0f));
+        FocusDrawable searchFocus = new FocusDrawable(this, 25.0f, false);
+        linearLayout4.setBackground(searchFocus);
         linearLayout4.setPadding(Ui.dp(this, 16.0f), TAB_SONGS, Ui.dp(this, 12.0f), TAB_SONGS);
         linearLayout4.addView(Ui.icon(this, R.drawable.ic_search, Theme.label2(this), 20));
         EditText editText = new EditText(this);
         this.searchBox = editText;
-        editText.setHint("搜索歌曲、艺术家、专辑或路径");
+        Ui.bindFocusEffect(editText, searchFocus);
+        editText.setHint(Loc.t("搜索歌曲、艺术家、专辑或路径"));
         this.searchBox.setHintTextColor(Theme.label3(this));
         this.searchBox.setTextColor(Theme.label(this));
         this.searchBox.setTextSize(2, 15.0f);
@@ -822,9 +829,28 @@ public class MainActivity extends BaseActivity {
         }
     }
 
-    public void buildGuardBlock(Guard.Result result) {
-        FrameLayout frameLayout = new FrameLayout(this);
+    public void buildGuardBlock(final Guard.Result result) {
+        final android.view.ViewGroup content = (android.view.ViewGroup) findViewById(android.R.id.content);
+        if (content == null) {
+            return;
+        }
+        View old = content.findViewWithTag("guard_overlay");
+        if (old != null) {
+            content.removeView(old);
+        }
+        final FrameLayout frameLayout = new FrameLayout(this);
+        frameLayout.setTag("guard_overlay");
+        frameLayout.setClickable(true);
         frameLayout.setBackgroundColor(Theme.bg(this));
+
+        final ImageView blurView = new ImageView(this);
+        blurView.setScaleType(ImageView.ScaleType.FIT_XY);
+        frameLayout.addView(blurView, new FrameLayout.LayoutParams(-1, -1));
+
+        final View scrim = new View(this);
+        scrim.setBackgroundColor(Theme.isDark(this) ? 0x3D0B0B0D : 0x33FFFFFF);
+        frameLayout.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
         linearLayout.setGravity(17);
@@ -870,7 +896,23 @@ public class MainActivity extends BaseActivity {
         card.addView(tintButton, layoutParams4);
         linearLayout.addView(card, new LinearLayout.LayoutParams(-1, -2));
         frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
-        setContentView(frameLayout);
+
+        content.addView(frameLayout, new FrameLayout.LayoutParams(-1, -1));
+        frameLayout.post(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    frameLayout.setVisibility(View.INVISIBLE);
+                    android.graphics.Bitmap bmp = BlurUtil.captureBlurred(content, 26.0f);
+                    frameLayout.setVisibility(View.VISIBLE);
+                    if (bmp != null) {
+                        blurView.setImageBitmap(bmp);
+                    }
+                } catch (Throwable ignored) {
+                    frameLayout.setVisibility(View.VISIBLE);
+                }
+            }
+        });
     }
 
     public void updateTabStyles() {
@@ -1281,33 +1323,40 @@ public class MainActivity extends BaseActivity {
         this.groups.clear();
         if (this.tab == 0) {
             for (Song song : this.all) {
-                if (matchesQuery(song, lowerCase)) {
-                    if (!this.albumFilter.isEmpty()) {
-                        String str = song.album == null ? "" : song.album;
-                        if (NONE_KEY.equals(this.albumFilter)) {
-                            if (!str.isEmpty()) {
-                            }
-                        } else if (!this.albumFilter.equals(str)) {
-                        }
-                    }
-                    if (!this.artistFilter.isEmpty()) {
-                        String str2 = song.artist == null ? "" : song.artist;
-                        if (NONE_KEY.equals(this.artistFilter)) {
-                            if (!str2.isEmpty()) {
-                            }
-                        } else if (!this.artistFilter.equals(str2)) {
-                        }
-                    }
-                    if (!this.folderFilter.isEmpty()) {
-                        String parentOf = parentOf(song);
-                        if (NONE_KEY.equals(this.folderFilter)) {
-                            if (!parentOf.isEmpty()) {
-                            }
-                        } else if (!this.folderFilter.equals(parentOf)) {
-                        }
-                    }
-                    this.shown.add(song);
+                if (!matchesQuery(song, lowerCase)) {
+                    continue;
                 }
+                if (!this.albumFilter.isEmpty()) {
+                    String album = song.album == null ? "" : song.album;
+                    if (NONE_KEY.equals(this.albumFilter)) {
+                        if (!album.isEmpty()) {
+                            continue;
+                        }
+                    } else if (!this.albumFilter.equals(album)) {
+                        continue;
+                    }
+                }
+                if (!this.artistFilter.isEmpty()) {
+                    String artist = song.artist == null ? "" : song.artist;
+                    if (NONE_KEY.equals(this.artistFilter)) {
+                        if (!artist.isEmpty()) {
+                            continue;
+                        }
+                    } else if (!this.artistFilter.equals(artist)) {
+                        continue;
+                    }
+                }
+                if (!this.folderFilter.isEmpty()) {
+                    String parent = parentOf(song);
+                    if (NONE_KEY.equals(this.folderFilter)) {
+                        if (!parent.isEmpty()) {
+                            continue;
+                        }
+                    } else if (!this.folderFilter.equals(parent)) {
+                        continue;
+                    }
+                }
+                this.shown.add(song);
             }
         } else {
             buildGroups(lowerCase);
@@ -1535,9 +1584,9 @@ public class MainActivity extends BaseActivity {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(TAB_SONGS));
-            window.setDimAmount(0.5f);
             window.setWindowAnimations(R.style.DialogAnim);
         }
+        Ui.applyGlassDialog(dialog, 0.24f);
         FrameLayout frameLayout = new FrameLayout(this);
         frameLayout.setPadding(Ui.dp(this, 24.0f), TAB_SONGS, Ui.dp(this, 24.0f), TAB_SONGS);
         LinearLayout linearLayout = new LinearLayout(this);
@@ -1998,7 +2047,7 @@ public class MainActivity extends BaseActivity {
             }
             final Song song = (Song) MainActivity.this.shown.get(i);
             MainActivity.this.shown.size();
-            view2.setBackground(Ui.roundBg(mainActivity, Theme.card(mainActivity), 16.0f));
+            view2.setBackground(new GlassDrawable(mainActivity, Ui.dp(mainActivity, 16.0f)));
             songHolder.divider.setVisibility(8);
             boolean contains = MainActivity.this.selected.contains(song.path);
             if (MainActivity.this.selecting) {
@@ -2110,7 +2159,7 @@ public class MainActivity extends BaseActivity {
                 view2 = view;
             }
             final Group group = (Group) MainActivity.this.groups.get(i);
-            view2.setBackground(Ui.roundBg(mainActivity, Theme.card(mainActivity), 16.0f));
+            view2.setBackground(new GlassDrawable(mainActivity, Ui.dp(mainActivity, 16.0f)));
             groupHolder.divider.setVisibility(8);
             groupHolder.title.setText(group.title);
             groupHolder.sub.setText(group.sub);

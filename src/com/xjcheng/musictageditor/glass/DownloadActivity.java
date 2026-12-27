@@ -286,7 +286,6 @@ public class DownloadActivity extends BaseActivity {
         this.input.setSingleLine(true);
         this.input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         this.input.setImeActionLabel("搜索", EditorInfo.IME_ACTION_SEARCH);
-        this.input.setBackground(Ui.roundBg(this, Theme.card(this), 12.0f));
         this.input.setPadding(Ui.dp(this, 14.0f), Ui.dp(this, 11.0f), Ui.dp(this, 14.0f), Ui.dp(this, 11.0f));
         searchRow.addView(this.input, new LinearLayout.LayoutParams(0, Ui.dp(this, 46.0f), 1.0f));
         this.input.setOnEditorActionListener(new TextView.OnEditorActionListener() {
@@ -381,7 +380,7 @@ public class DownloadActivity extends BaseActivity {
 
         this.downloadPanel = new LinearLayout(this);
         this.downloadPanel.setOrientation(1);
-        this.downloadPanel.setBackground(Ui.roundBg(this, Theme.card2(this), 16.0f));
+        this.downloadPanel.setBackground(new com.xjcheng.musictageditor.glass.ui.GlassDrawable(this, Ui.dp(this, 16.0f)));
         this.downloadPanel.setElevation(Ui.dp(this, 10.0f));
         int dpad = Ui.dp(this, 14.0f);
         this.downloadPanel.setPadding(dpad, Ui.dp(this, 12.0f), dpad, Ui.dp(this, 12.0f));
@@ -642,7 +641,7 @@ public class DownloadActivity extends BaseActivity {
     private View buildCard(final ResultItem item) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(1);
-        card.setBackground(Ui.roundBg(this, Theme.card(this), 13.0f));
+        card.setBackground(new com.xjcheng.musictageditor.glass.ui.GlassDrawable(this, Ui.dp(this, 13.0f)));
         int cp = Ui.dp(this, 9.0f);
         card.setPadding(cp, cp, cp, cp);
 

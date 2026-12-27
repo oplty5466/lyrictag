@@ -21,6 +21,14 @@ public final class Prefs {
         sp(context).edit().putInt("theme_mode", i).apply();
     }
 
+    public static int languageMode(Context context) {
+        return sp(context).getInt("language_mode", 0);
+    }
+
+    public static void setLanguageMode(Context context, int i) {
+        sp(context).edit().putInt("language_mode", i).apply();
+    }
+
     public static int minDurationSec(Context context) {
         return sp(context).getInt("min_dur", 30);
     }

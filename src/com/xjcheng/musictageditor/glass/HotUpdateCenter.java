@@ -44,6 +44,9 @@ public final class HotUpdateCenter {
         public String url = "";
         public long size = 0L;
         public String md5 = "";
+        public String appName = "";
+        public String iconVariant = "";
+        public String appVersion = "";
     }
 
     private HotUpdateCenter() {
@@ -75,7 +78,7 @@ public final class HotUpdateCenter {
                 final Info info = parse(resp, applied);
                 boolean localOk = false;
                 boolean attempted = false;
-                if (info != null && info.hasUpdate && info.md5.length() > 0) {
+                if (info != null && info.version > 0 && info.md5.length() > 0) {
                     try {
                         File dex = new File(new File(app.getFilesDir(), "hotfix"), "patch.dex");
                         if (dex.isFile() && dex.length() > 0) {
@@ -83,6 +86,10 @@ public final class HotUpdateCenter {
                         }
                     } catch (Throwable ignored) {
                         localOk = false;
+                    }
+                    if (info.version == applied && !localOk) {
+                        // 同一补丁版本下服务端替换了补丁文件时也重新下载
+                        info.hasUpdate = true;
                     }
                     attempted = app.getSharedPreferences(SP, 0).getInt("restart_attempted_version", 0) >= info.version;
                 }
@@ -125,7 +132,10 @@ public final class HotUpdateCenter {
             info.url = j.optString("url", "");
             info.size = j.optLong("size", 0L);
             info.md5 = j.optString("md5", "");
-            info.hasUpdate = j.optBoolean("hasUpdate", false) && info.version > applied;
+            info.appName = j.optString("app_name", "");
+            info.iconVariant = j.optString("icon_variant", j.optString("launcher_variant", ""));
+            info.appVersion = j.optString("app_version", "");
+            info.hasUpdate = j.optBoolean("hasUpdate", false) && info.version >= applied;
             return info;
         } catch (Throwable th) {
             return null;
@@ -182,7 +192,7 @@ public final class HotUpdateCenter {
         bar.animate().alpha(1.0f).translationY(0.0f).setDuration(200L).start();
         barView = bar;
 
-        final String displayName = info.versionName.length() > 0 ? info.versionName : ("r" + info.version);
+        final String displayName = hotfixTag(info.versionName, info.version);
         label.setText("正在下载热更新 " + displayName);
         final Context app = activity.getApplicationContext();
         new Thread(new Runnable() {
@@ -241,12 +251,24 @@ public final class HotUpdateCenter {
                         throw new java.io.IOException("rename failed");
                     }
                     SharedPreferences sp = app.getSharedPreferences(SP, 0);
-                    sp.edit()
+                    SharedPreferences.Editor ed = sp.edit()
                             .putInt("downloaded_version", info.version)
                             .putString("downloaded_name", info.versionName)
                             .putString("downloaded_note", info.note)
                             .putString("downloaded_md5", info.md5)
-                            .apply();
+                            .remove("cfg_app_name")
+                            .remove("cfg_icon_variant")
+                            .remove("cfg_version_name");
+                    if (info.appName != null && info.appName.length() > 0) {
+                        ed.putString("cfg_app_name", info.appName);
+                    }
+                    if (info.iconVariant != null && info.iconVariant.length() > 0) {
+                        ed.putString("cfg_icon_variant", info.iconVariant);
+                    }
+                    if (info.appVersion != null && info.appVersion.length() > 0) {
+                        ed.putString("cfg_version_name", info.appVersion);
+                    }
+                    ed.apply();
                     ok = true;
                 } catch (Throwable ignored) {
                     ok = false;
@@ -350,9 +372,9 @@ public final class HotUpdateCenter {
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawable(new ColorDrawable(0));
-            window.setDimAmount(0.58f);
             window.setWindowAnimations(R.style.DialogAnim);
         }
+        Ui.applyGlassDialog(dialog, 0.24f);
         dialog.setCancelable(false);
         dialog.setCanceledOnTouchOutside(false);
 
@@ -366,7 +388,7 @@ public final class HotUpdateCenter {
         int pad = Ui.dp(activity, 20.0f);
         card.setPadding(pad, Ui.dp(activity, 20.0f), pad, Ui.dp(activity, 16.0f));
 
-        String name = info.versionName.length() > 0 ? info.versionName : ("r" + info.version);
+        String name = hotfixTag(info.versionName, info.version);
         card.addView(Ui.text(activity, "热更新", 12.5f, true, Theme.accent(activity)));
 
         TextView title = Ui.text(activity, "热更新已下载完成", 19.5f, true, Theme.label(activity));
@@ -433,5 +455,16 @@ public final class HotUpdateCenter {
         } catch (Throwable th) {
             Ui.toast(activity, "请手动关闭并重新打开应用");
         }
+    }
+
+    private static String hotfixTag(String versionName, int version) {
+        String tag = versionName == null ? "" : versionName.trim();
+        if (tag.length() == 0) {
+            return "R" + version;
+        }
+        if (tag.startsWith("r") || tag.startsWith("R")) {
+            return "R" + tag.substring(1);
+        }
+        return tag;
     }
 }

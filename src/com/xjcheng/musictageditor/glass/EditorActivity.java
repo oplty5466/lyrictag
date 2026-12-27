@@ -35,6 +35,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+
 public class EditorActivity extends BaseActivity {
     public static final String EXTRA_ALBUM = "album";
     public static final String EXTRA_ARTIST = "artist";

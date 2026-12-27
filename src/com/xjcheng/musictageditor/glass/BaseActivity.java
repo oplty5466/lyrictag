@@ -20,11 +20,13 @@ import com.xjcheng.musictageditor.glass.Guard;
 import com.xjcheng.musictageditor.glass.data.CardStore;
 import com.xjcheng.musictageditor.glass.ui.InsetHelper;
 import com.xjcheng.musictageditor.glass.ui.Ui;
+
 public abstract class BaseActivity extends Activity {
     private Handler rtHandler;
     private ConnectivityManager.NetworkCallback rtNetCb;
     private Runnable rtTick;
     private boolean appliedDark = false;
+    private int appliedLanguage = Loc.MODE_ZH_CN;
     private boolean rtWatchArmed = false;
     private boolean rtRedirecting = false;
     private boolean rtCardChecking = false;
@@ -34,7 +36,10 @@ public abstract class BaseActivity extends Activity {
     @Override
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
+        Loc.init(this);
+        this.appliedLanguage = Loc.currentMode();
         HotHooks.prepareAndInit(this);
+        HotHooks.applyLauncherOverride(this);
         applyThemeWindow();
     }
 
@@ -67,6 +72,10 @@ public abstract class BaseActivity extends Activity {
         startRuntimeGuard();
         Ui.attach(this);
         if (this.appliedDark != Theme.isDark(this)) {
+            recreate();
+            return;
+        }
+        if (this.appliedLanguage != Loc.currentMode()) {
             recreate();
             return;
         }
