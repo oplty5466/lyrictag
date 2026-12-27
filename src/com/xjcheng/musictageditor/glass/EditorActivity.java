@@ -48,7 +48,6 @@ public class EditorActivity extends BaseActivity {
     private static final int MATCH = -1;
     private static final int REQ_COVER = 33;
     private static final int REQ_FIELD = 34;
-    private static final int REQ_INFO = 31;
     private static final int REQ_LYRICS = 32;
     private static final int WRAP = -2;
     private byte[] coverBytes;
@@ -280,12 +279,6 @@ public class EditorActivity extends BaseActivity {
         linearLayout2.addView(text, layoutParams2);
         LinearLayout linearLayout4 = new LinearLayout(this);
         linearLayout4.setOrientation(0);
-        LinearLayout quickBtn = quickBtn(R.drawable.ic_search, "搜歌名", new Runnable() {
-            @Override
-            public void run() {
-                EditorActivity.this.openPicker(PickerActivity.MODE_INFO, EditorActivity.REQ_INFO);
-            }
-        });
         LinearLayout quickBtn2 = quickBtn(R.drawable.ic_lyrics, "搜歌词", new Runnable() {
             @Override
             public void run() {
@@ -298,12 +291,9 @@ public class EditorActivity extends BaseActivity {
                 EditorActivity.this.openPicker(PickerActivity.MODE_COVER, EditorActivity.REQ_COVER);
             }
         });
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(0, -2, 1.0f);
         LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        layoutParams4.leftMargin = Ui.dp(this, 8.0f);
         LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(0, -2, 1.0f);
         layoutParams5.leftMargin = Ui.dp(this, 8.0f);
-        linearLayout4.addView(quickBtn, layoutParams3);
         linearLayout4.addView(quickBtn2, layoutParams4);
         linearLayout4.addView(quickBtn3, layoutParams5);
         LinearLayout.LayoutParams layoutParams6 = new LinearLayout.LayoutParams(-1, -2);
@@ -1473,30 +1463,6 @@ public class EditorActivity extends BaseActivity {
         byte[] readFile2;
         super.onActivityResult(i, i2, intent);
         if (i2 != -1 || intent == null) {
-            return;
-        }
-        if (i == REQ_INFO) {
-            String stringExtra2 = intent.getStringExtra(PickerActivity.RES_TITLE);
-            String stringExtra3 = intent.getStringExtra(PickerActivity.RES_ARTIST);
-            String stringExtra4 = intent.getStringExtra(PickerActivity.RES_ALBUM);
-            String stringExtra5 = intent.getStringExtra(PickerActivity.RES_YEAR);
-            if (stringExtra2 != null && stringExtra2.length() > 0) {
-                this.etTitle.setText(stringExtra2);
-            }
-            if (stringExtra3 != null && stringExtra3.length() > 0) {
-                this.etArtist.setText(stringExtra3);
-            }
-            if (stringExtra4 != null && stringExtra4.length() > 0) {
-                this.etAlbum.setText(stringExtra4);
-            }
-            if (stringExtra5 != null && stringExtra5.length() > 0) {
-                this.etYear.setText(stringExtra5);
-            }
-            String stringExtra6 = intent.getStringExtra(PickerActivity.RES_COVER_PATH);
-            if (stringExtra6 == null || (readFile2 = readFile(stringExtra6)) == null) {
-                return;
-            }
-            setCoverBytes(readFile2);
             return;
         }
         if (i == REQ_LYRICS) {

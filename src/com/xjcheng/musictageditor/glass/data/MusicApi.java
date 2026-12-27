@@ -43,37 +43,54 @@ public final class MusicApi {
     }
 
     public static List<Result> searchAll(Context context, String str, int i, int i2) {
-        ArrayList arrayList = new ArrayList();
-        if (str != null && !str.trim().isEmpty()) {
-            if (i2 <= 0) {
-                i2 = 12;
+        ArrayList<Result> out = new ArrayList<>();
+        if (str == null || str.trim().isEmpty()) {
+            return out;
+        }
+        if (i2 <= 0) {
+            i2 = 12;
+        }
+        boolean neteaseEnabled = Prefs.neteaseEnabled(context);
+        boolean qqEnabled = Prefs.qqEnabled(context);
+        boolean kugouEnabled = Prefs.kugouEnabled(context);
+        boolean itunesEnabled = Prefs.itunesEnabled(context);
+        if (!neteaseEnabled && !qqEnabled && !kugouEnabled && !itunesEnabled) {
+            neteaseEnabled = true;
+        }
+        if (neteaseEnabled) {
+            try {
+                out.addAll(searchNetEase(str, i, Math.max(12, i2)));
+            } catch (Throwable unused) {
             }
-            boolean neteaseEnabled = Prefs.neteaseEnabled(context);
-            boolean itunesEnabled = Prefs.itunesEnabled(context);
-            if (!neteaseEnabled && !itunesEnabled) {
-                neteaseEnabled = true;
+        }
+        if (qqEnabled && i <= 0) {
+            try {
+                out.addAll(searchQQ(str, Math.max(4, Math.min(6, i2))));
+            } catch (Throwable unused2) {
             }
-            if (neteaseEnabled) {
-                try {
-                    arrayList.addAll(searchNetEase(str, i, i2));
-                } catch (Throwable unused) {
-                }
+        }
+        if (kugouEnabled) {
+            try {
+                out.addAll(searchKugou(str, i, Math.max(8, Math.min(12, i2))));
+            } catch (Throwable unused3) {
             }
-            if (itunesEnabled) {
-                try {
-                    if (i > 0) {
-                        arrayList.addAll(searchItunes(str, i, Math.min(i2, 6)));
-                    } else if (arrayList.size() < i2) {
-                        arrayList.addAll(searchItunes(str, 0, Math.min(i2, 8)));
-                    }
-                } catch (Throwable unused2) {
-                }
+        }
+        if (itunesEnabled) {
+            try {
+                out.addAll(searchItunes(str, i, Math.min(i2, i > 0 ? 6 : 8)));
+            } catch (Throwable unused4) {
+            }
+        }
+        if (out.isEmpty()) {
+            try {
+                out.addAll(searchNetEase(str, i, Math.max(12, i2)));
+            } catch (Throwable unused5) {
             }
         }
         if (i <= 0) {
-            rankResults(arrayList, str);
+            rankResults(out, str);
         }
-        return arrayList;
+        return out;
     }
 
     private static String normText(String s) {

@@ -1,87 +1,227 @@
-# 歌词标签 LyricTag
+<div align="center">
+  <img src="assets/readme/banner.png" width="100%" alt="歌词标签 LyricTag — 本地优先的 Android 音乐标签编辑器">
+</div>
 
-歌词标签（LyricTag）是一款本地优先的 Android 音乐标签编辑器，支持 MP3、FLAC、M4A / MP4 标签与封面读写、在线歌词与封面匹配、批量处理以及音乐下载。
+<h1 align="center">歌词标签 · LyricTag</h1>
 
-## 当前版本
+<p align="center">
+  <b>本地优先的 Android 音乐标签编辑器</b><br>
+  扫描本机音乐，匹配歌曲信息、封面与歌词，再把修改直接写回文件。
+</p>
 
-- 版本：**v6.2.15Beta**（versionCode 28）
-- Release：https://github.com/oplty5466/lyrictag/releases/tag/v6.2.15Beta
-- 安装包：`LyricTag-6.2.15Beta.apk`
-- MD5：`52b22b3c6d7df71fd36fa41e03a67273`
+<p align="center">
+  <a href="https://github.com/oplty5466/lyrictag/releases/latest"><img src="https://img.shields.io/github/v/release/oplty5466/lyrictag?style=flat-square&label=release&color=2EA36B" alt="GitHub release"></a>
+  <img src="https://img.shields.io/badge/Android-5.0%2B%20(API%2021)-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 5.0+">
+  <img src="https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17">
+  <img src="https://img.shields.io/github/license/oplty5466/lyrictag?style=flat-square&color=5B8CFF" alt="MIT License">
+  <img src="https://img.shields.io/badge/i18n-%E7%AE%80%E4%BD%93%20%C2%B7%20%E7%B9%81%E9%AB%94%20%C2%B7%20EN%20%C2%B7%20%E6%97%A5%E6%9C%AC%E8%AA%9E-5B8CFF?style=flat-square" alt="简体中文 · 繁體中文 · English · 日本語">
+</p>
 
-### 更新内容（v6.2.15Beta）
+<p align="center">
+  <a href="#界面预览">界面预览</a> ·
+  <a href="#下载与安装"><b>下载与安装</b></a> ·
+  <a href="#功能特性">功能特性</a> ·
+  <a href="#更新日志">更新日志</a> ·
+  <a href="#技术架构">技术架构</a> ·
+  <a href="#协议与数据">协议与数据</a> ·
+  <a href="#注意事项">注意事项</a> ·
+  <a href="#构建">构建</a>
+</p>
 
-- 整理源码结构，清理反编译冗余注释与未使用导入，补齐架构 / 协议 / 注意事项文档
-- 新增多语言：简体中文、繁體中文、English、日本語；首次启动自动跟随系统语言，可在设置中切换
-- 设置页热更新状态只保留 `R4` 标签；检查更新右侧显示为 `v6.2.15Beta · R4`
-- 修复首页专辑 / 艺术家 / 文件夹筛选不生效的问题
-- 全局卡片、弹窗、底部栏采用磨砂玻璃材质：细噪点磨砂 + 半透明底 + 细描边，不添加白色高光 / 闪光；背景保持纯灰 / 纯白无渐变
-- 输入框获得焦点时底色轻微染色，并动态渐显蓝色描边（下划线输入框从左向右展开强调线）
-- 每次进入应用被动复查关键权限（音频读取、存储与所有文件访问）；缺失时重新申请，被永久拒绝时引导到系统设置；进入系统设置授权时直接跳转，不再弹出“即将离开应用”的确认框
-- 公告、卡密、无网络 / 环境拦截、版本更新与热更新弹窗弹出时对背景做模糊；无网络拦截页使用当前画面快照模糊叠加层
-- 底部选择菜单改为全屏容器内底部贴边的滑入布局，修复弹出时先偏上再跳到底部的 UI 偏移
-- 增强热更新：补丁可覆盖应用版本号（界面显示）、应用名、界面文案，并可切换桌面图标 / 名称样式；支持与 R4 补丁协同
-- 保留音乐下载、24bit 登录、更新推送、歌曲删除、卡密校验与热更新补丁功能
+---
 
-## 功能概览
+## 界面预览
 
-- 本地音乐扫描与歌曲 / 专辑 / 艺术家 / 文件夹四类视图
-- MP3（ID3v2.2 / 2.3 / 2.4）、FLAC、M4A / MP4 标签与内嵌封面编辑
-- 在线检索歌曲信息、歌词、封面，支持逐字段匹配
-- 批量编辑、批量自动匹配、批量替换、文件名处理、批量修正
-- 歌词工具、简繁转换、标签历史、隐藏歌曲与错误日志
-- 音乐下载、24bit 登录、应用更新推送与热更新补丁
-- 多语言界面：简体中文、繁體中文、English、日本語
+<table align="center">
+  <tr>
+    <td align="center" width="50%">
+      <img src="assets/readme/home.png" width="92%" alt="歌词标签首页：每日一言、搜索与四类视图">
+      <br><sub>首页 · 每日一言、搜索与歌曲 / 专辑 / 艺术家 / 文件夹视图</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="assets/readme/editor.png" width="92%" alt="编辑标签页：封面、搜歌词、搜封面与逐字段多源检索">
+      <br><sub>编辑标签 · 封面、搜歌词 / 搜封面与逐字段多源检索</sub>
+    </td>
+  </tr>
+</table>
+
+## 为什么是 LyricTag
+
+| 本地优先 | 格式齐全 | 批量高效 | 四语言 · 热更新 |
+| :--- | :--- | :--- | :--- |
+| 标签、封面与歌词直接写回本地文件，不依赖云端曲库，也不上传你的音乐。 | 覆盖 MP3、FLAC、M4A / MP4 常见音频格式，支持内嵌封面与 LRC 歌词。 | 批量编辑、批量自动匹配、查找替换、批量修正与文件名处理，整理曲库更省事。 | 简体中文、繁體中文、English、日本語；支持应用内更新推送与 DEX 热更新。 |
+
+## 下载与安装
+
+<p align="center">
+  <a href="https://github.com/oplty5466/lyrictag/releases/latest">
+    <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88-v6.2.15Beta-2EA36B?style=for-the-badge&logo=android&logoColor=white" alt="下载最新版 v6.2.15Beta">
+  </a>
+</p>
+
+| 项目 | 信息 |
+| :--- | :--- |
+| 当前版本 | **v6.2.15Beta**（versionCode `29`） |
+| 安装包 | [`LyricTag-6.2.15Beta.apk`](https://github.com/oplty5466/lyrictag/releases/latest) |
+| MD5 | `c8d6a7832149fca72a3ee78e2dd2c81a` |
+| 系统要求 | Android 5.0+（API 21+），targetSdk 34 |
+| 历史版本 | [GitHub Releases](https://github.com/oplty5466/lyrictag/releases) |
+| 问题反馈 | [GitHub Issues](https://github.com/oplty5466/lyrictag/issues) |
+
+**安装提示**
+
+1. 从 Releases 下载最新 APK，允许浏览器或文件管理器“安装未知来源应用”。
+2. 首次启动需同意用户协议与隐私政策，并按提示授予音频读取 / 存储 / 所有文件访问权限；应用每次进入都会被动复查关键权限，缺失时重新申请。
+3. 授权后即可扫描本地音乐。改写标签需要“所有文件访问”权限，建议在系统设置中保持开启。
+
+## 功能特性
+
+| 模块 | 能力 |
+| :--- | :--- |
+| **音乐管理** | 本地音乐扫描；歌曲 / 专辑 / 艺术家 / 文件夹四类视图；搜索与筛选；下拉刷新；隐藏歌曲与彻底删除；错误日志 |
+| **标签编辑** | MP3（ID3v2.2 / 2.3 / 2.4）、FLAC（Vorbis Comment）、M4A / MP4（iTunes atoms）；标题、艺术家、专辑、专辑艺术家、曲目号、年份、流派、注释、歌词与内嵌封面读写 |
+| **在线匹配** | 网易云音乐、QQ 音乐、酷狗音乐、iTunes 多源检索；逐字段匹配；歌词与封面匹配；歌词工具与简繁转换 |
+| **批量处理** | 批量修改、批量自动匹配、批量查找替换、批量修正、文件名处理；标签历史记录 |
+| **音乐下载** | 24bit 双音源搜索、试听、音质选择与下载；登录状态与额度由第三方网站提供 |
+| **界面体验** | 亮 / 暗双主题；磨砂玻璃卡片与弹窗；弹窗背景模糊；输入框聚焦动效；底部菜单贴边滑入 |
+| **多语言** | 简体中文、繁體中文、English、日本語；首次启动自动跟随系统语言，可在设置中切换 |
+| **更新与安全** | 公告弹窗、卡密校验、版本更新推送、DEX 热更新（当前 `R4`）；权限与环境检测；反馈与更新服务 |
+
+## 更新日志
+
+### v6.2.15Beta · versionCode 29
+
+- **编辑页快捷操作精简**：移除“搜歌名”按钮，只保留“搜歌词”与“搜封面”两个等宽入口。
+- **字段检索接入多音源**：标题、艺术家、专辑、专辑艺术家后的“检索”会按设置页音源开关聚合搜索网易云音乐、QQ 音乐、酷狗音乐与 iTunes，并按相关度排序。
+- **GitHub 首页重做**：新增品牌横幅、实机界面预览与更清晰的功能 / 架构 / 协议 / 注意事项排版。
+
+### v6.2.15Beta · versionCode 28
+
+- **权限授权更顺手**：申请关键权限跳转系统设置时直接进入，不再弹出“即将离开应用”的确认框。
+- **每次进入被动复查权限**：音频读取、存储与所有文件访问权限缺失时自动重新申请；永久拒绝时引导到系统设置。
+- **四语言界面**：新增 English、日本語，完善简体中文与繁體中文；首次启动跟随系统。
+- **磨砂玻璃与动效**：卡片、弹窗与底部栏采用半透明磨砂玻璃（无白色高光）；公告、卡密、更新、热更新与无网络弹窗背景模糊；输入框聚焦染色 / 描边动画；修复底部菜单弹出时先偏上再回弹的问题。
+- **修复与排版**：修复首页专辑 / 艺术家 / 文件夹筛选不生效；设置页“检查更新”右侧显示 `v6.2.15Beta · R4`；热更新标签仅保留 `R4`。
+- **热更新增强**：补丁可覆盖应用内版本名、应用显示名、界面文案，并在预置桌面图标 / 名称样式之间切换。
+- **保留能力**：音乐下载、24bit 登录、在线匹配、更新推送、歌曲删除、卡密校验与热更新补丁。
+
+<details>
+<summary>查看更早的 6.2.x 更新摘要</summary>
+
+- 首页每日一言、搜索与四类视图重排；页面过渡动画；亮 / 暗主题与安全区适配。
+- 音乐下载页双列结果、后选音质、试听与提速；歌曲删除（彻底删除 / 仅隐藏）。
+- 公告弹窗、卡密弹窗与运行环境拦截；自动检查更新与 APK 下载安装；DEX 热更新加载器。
+- 来源署名、二创作者捐献页与赞赏码入口；用户协议与隐私政策确认。
+
+</details>
+
+完整历史请查看 [GitHub Releases](https://github.com/oplty5466/lyrictag/releases)。
 
 ## 技术架构
 
-歌词标签（LyricTag）采用**单模块原生 Android Java 应用**架构：
+歌词标签采用**单模块、纯 Java、原生 Android** 架构：不使用 Gradle、Kotlin、AndroidX 或 Jetpack，UI 全部由 Java 代码构建，依赖仅来自 Android Framework 与 JDK 标准库。
 
-- **表现层**：`Activity` 页面 + 代码构建的 View；没有 XML 布局，也没有 AndroidX / Jetpack 依赖。
-- **UI 工具层**：`ui/Ui`、`GlassDrawable`（磨砂玻璃噪点 / 高光 / 描边）、`BlurUtil`（弹窗背景模糊与快照模糊）、`Spinner`、`Thumb`、`Toggle` 提供控件、弹窗、主题与动画。
-- **数据与领域层**：标签读写（`Id3`、`FlacTag`、`Mp4Tag`、`TagIO`）、扫描（`MusicScanner`、`CoverReader`）、在线接口（`MusicApi`）、历史与错误日志。
-- **基础设施层**：`BaseActivity`、`Guard`、`Prefs`、`Loc`、`NoticeCenter`、`CardStore`、`UpdateCenter`、`HotUpdateCenter`、`HotHooks`、`FeedbackApi`。
-- **本地化层**：`Loc` 统一处理语言偏好与系统语言判定；繁體中文复用 `TsConvert`，English / 日本語读取 `res_apk/assets/i18n_*.json`。
-- **构建管线**：`javac` → `d8` → `apktool b` → `zipalign` → `apksigner`，不使用 Gradle。
+```mermaid
+flowchart TB
+    subgraph UI["表现层 · Activity"]
+        A["MainActivity · EditorActivity<br/>SettingsActivity · DownloadActivity · PickerActivity<br/>Batch*Activity · AboutActivity · ErrorLogActivity"]
+    end
+    subgraph TOOL["UI 工具层"]
+        B["Ui · Theme · GlassDrawable · FocusDrawable<br/>BlurUtil · Spinner · Thumb · Toggle · PageTemplates"]
+    end
+    subgraph DOMAIN["数据与领域层"]
+        C["Id3 · FlacTag · Mp4Tag · TagIO<br/>MusicScanner · CoverReader · Song · MusicApi<br/>LyricTools · TsConvert · TagHistory · CardStore"]
+    end
+    subgraph CORE["基础设施层"]
+        D["BaseActivity · KeyPermissions · Prefs · Guard · Loc<br/>NoticeCenter · UpdateCenter · HotUpdateCenter<br/>HotHooks · FeedbackApi · External · ApkProvider"]
+    end
+    subgraph BUILD["构建管线"]
+        E["javac → d8 → apktool b → zipalign → apksigner"]
+    end
+    UI --> TOOL
+    UI --> DOMAIN
+    DOMAIN --> CORE
+    CORE --> BUILD
+```
+
+- **表现层**：`Activity` 页面 + 代码创建的 View；`AgreementActivity` 负责首次协议确认，`MainActivity` 负责扫描与四类视图，`EditorActivity` 负责单曲编辑。
+- **UI 工具层**：统一控件、弹窗、主题、磨砂玻璃、输入框聚焦动效与背景模糊。
+- **数据与领域层**：标签读写、音乐扫描、封面读取、在线检索、歌词工具与简繁转换。
+- **基础设施层**：权限、配置、环境检测、公告 / 卡密、更新与热更新、反馈接口。
+- **本地化**：`Loc` 统一处理语言偏好与系统语言；繁體中文基于 OpenCC 字表转换，English / 日本語读取 `res_apk/assets/i18n_*.json`。
+- **构建管线**：`javac` → `d8` → `apktool b` → `zipalign` → `apksigner`，命令行 `build.sh` 一键完成。
 
 详细说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
-## 协议与数据格式
+## 协议与数据
 
-- 开源协议：**MIT License**，见 [LICENSE](LICENSE)
-- 第三方组件：OpenCC 简繁转换词典（Apache-2.0）等，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)
-- 网络协议：应用更新 / 公告 / 卡密 / 反馈服务使用 **HTTP/1.1 + JSON**；在线音乐检索与下载主要使用 **HTTPS**；接口路径与数据结构见 [docs/PROTOCOL.md](docs/PROTOCOL.md)
-- 音频标签格式：ID3v2.2/2.3/2.4、Vorbis Comment、MP4 / iTunes atoms；歌词使用 LRC 文本
+| 类型 | 说明 |
+| :--- | :--- |
+| **开源协议** | [MIT License](LICENSE) |
+| **第三方组件** | OpenCC 简繁转换字表（Apache-2.0）等，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
+| **网络协议** | 更新 / 公告 / 卡密 / 反馈服务：HTTP/1.1 + JSON；在线音乐检索与下载主要使用 HTTPS |
+| **接口文档** | 路径、参数与数据结构见 [docs/PROTOCOL.md](docs/PROTOCOL.md) |
+| **音频标签** | ID3v2.2 / 2.3 / 2.4、Vorbis Comment、MP4 / iTunes atoms |
+| **歌词格式** | LRC 文本；支持逐字段匹配与内嵌歌词读写 |
 
 ## 注意事项
 
-- 仓库不包含签名密钥；构建需通过环境变量提供 `KEYSTORE`、`KEY_ALIAS`、`KS_PASS`、`KEY_PASS`
-- 更新 / 卡密服务当前使用明文 HTTP，正式环境建议迁移 HTTPS 并校验证书
-- 应用需要“所有文件访问”权限才能改写任意目录下的音乐标签，Android 11+ 与商店审核需注意权限说明
-- 只支持本地已授权音乐文件；不绕过加密音频、付费内容或第三方平台 DRM
-- 在线音乐接口和 24bit 下载额度由第三方提供，可能变化或受限
-- 多语言未收录词条会回退显示原文；服务端下发内容由服务端决定语言
+- **签名密钥**：仓库不包含签名密钥、服务端后台密码或管理员凭据；本地构建需要通过 `KEYSTORE`、`KEY_ALIAS`、`KS_PASS`、`KEY_PASS` 提供。
+- **明文 HTTP**：更新 / 卡密 / 公告服务当前使用 HTTP/1.1，正式环境建议迁移 HTTPS 并启用证书校验。
+- **所有文件访问**：Android 11+ 需要该权限才能改写任意目录下的音乐标签；上架应用商店前需评估分区存储 / SAF 方案并准备权限说明。
+- **版权与范围**：仅处理用户有权访问的本地音乐文件，不绕过加密音频、付费内容或第三方平台 DRM。
+- **第三方在线服务**：在线检索接口与 24bit 下载额度由第三方提供，可能变化、限流或关闭。
+- **多语言回退**：未收录词条、服务端下发内容与部分错误日志可能回退显示原文。
+- **热更新边界**：应用内版本名、应用显示名、界面文案与预置图标样式可被热补丁覆盖；系统“应用信息”中的 `versionName` / `versionCode` 与全新图标仍需覆盖安装。
+- **安全提示**：热更新 DEX 当前依赖 MD5 校验，生产环境应增加 HTTPS 与签名校验；不要在 Issue、日志或提交中公开密钥与用户隐私数据。
 
 完整说明见 [docs/NOTES.md](docs/NOTES.md)。
 
 ## 构建
 
-需要 JDK 17、Android build-tools 35、android-35 平台包与 apktool。将工具放在工程上级 `tools/` 目录，或通过 `TOOLS` 指定绝对路径：
+环境要求：JDK 17、Android build-tools 35、`android-35` 平台包与 `apktool`。将工具放在工程上级 `tools/` 目录，或通过 `TOOLS` 指定绝对路径。
 
 ```bash
-TOOLS=/path/to/tools KS_PASS=你的签名密码 KEY_PASS=你的密钥密码 ./build.sh dist
+TOOLS=/path/to/tools \
+KEYSTORE=keystore/glass.keystore \
+KEY_ALIAS=glass \
+KS_PASS=你的签名密码 \
+KEY_PASS=你的密钥密码 \
+./build.sh dist
 ```
+
+构建产物：`dist/歌词标签_6.2.15Beta.apk`。仓库不包含 keystore，请使用自己的签名文件或按上述环境变量指定。
 
 ## 目录结构
 
 ```text
-src/                  Java 源码
-res_apk/              AndroidManifest、资源、assets 多语言词条与 apktool 配置
-docs/                 架构、协议与注意事项文档
-build.sh              命令行构建脚本
-.github/workflows/    GitHub 发布流程
+.
+├── src/                       Java 源码（按表现层 / 流程 / 数据 / UI / 热更新分包）
+├── res_apk/                   AndroidManifest、资源、assets 多语言词条与 apktool 配置
+├── docs/                      架构、协议与注意事项文档
+├── assets/readme/             GitHub 首页横幅等文档素材
+├── build.sh                   一键构建脚本
+├── LICENSE                    MIT License
+└── THIRD_PARTY_NOTICES.md     第三方组件许可说明
 ```
+
+## 文档导航
+
+| 文档 | 内容 |
+| :--- | :--- |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 分层架构、页面与模块职责、热更新机制 |
+| [docs/PROTOCOL.md](docs/PROTOCOL.md) | 更新 / 公告 / 卡密 / 反馈接口与数据结构 |
+| [docs/NOTES.md](docs/NOTES.md) | 权限、隐私、网络安全、第三方服务与发布注意事项 |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 第三方组件与许可声明 |
+| [LICENSE](LICENSE) | MIT License 全文 |
 
 ## 来源与致谢
 
-基于原作者 vincentlwc 的「音乐标签（MusicTag）」Android 版功能与界面重写的开源学习项目，与原作者无官方关联。
+基于原作者 **vincentlwc** 的「音乐标签（MusicTag）」Android 版功能与界面重写的开源学习项目，与原作者无官方关联。感谢所有开源工具与词典作者，以及参与反馈和测试的用户。
+
+---
+
+<div align="center">
+  <sub>LyricTag · 歌词标签 — 本地优先的 Android 音乐标签编辑器</sub><br>
+  <sub>MIT License · 如果这个项目对你有帮助，欢迎点一个 Star ⭐</sub>
+</div>

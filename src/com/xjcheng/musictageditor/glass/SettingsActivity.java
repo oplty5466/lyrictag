@@ -125,7 +125,7 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         linearLayout2.addView(card2, new LinearLayout.LayoutParams(-1, -2));
-        TextView text2 = Ui.text(this, "封面搜索：网易云音乐、QQ 音乐、酷狗音乐、iTunes\n歌词搜索：网易云音乐、QQ 音乐、酷狗音乐", 12.5f, false, Theme.label3(this));
+        TextView text2 = Ui.text(this, "标签检索 / 封面搜索：网易云音乐、QQ 音乐、酷狗音乐、iTunes\n歌词搜索：网易云音乐、QQ 音乐、酷狗音乐", 12.5f, false, Theme.label3(this));
         text2.setLineSpacing(Ui.dp(this, 2.0f), 1.2f);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.leftMargin = Ui.dp(this, 4.0f);
