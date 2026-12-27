@@ -1218,13 +1218,15 @@ public class MainActivity extends BaseActivity {
     }
 
     public void openManageSettings() {
-        Intent intent;
         try {
-            intent = new Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION", Uri.parse("package:" + getPackageName()));
+            startActivity(new Intent("android.settings.MANAGE_APP_ALL_FILES_ACCESS_PERMISSION", Uri.parse("package:" + getPackageName())));
         } catch (Throwable th) {
-            intent = new Intent("android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION");
+            try {
+                startActivity(new Intent("android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION"));
+            } catch (Throwable th2) {
+                Ui.toast(this, "无法打开系统设置页面");
+            }
         }
-        External.openSystemSettings(this, intent);
     }
 
     @Override
