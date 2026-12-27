@@ -1,0 +1,33 @@
+name: Publish v6.2.15 Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify APK
+        run: |
+          curl -fL --retry 3 --max-time 180 -o 歌词标签_6.2.15.apk 'https://aka.doubaocdn.com/s/0ta6ncV34m'
+          echo '4756f7deec19c6e30af85afd3e9eda83  歌词标签_6.2.15.apk' | md5sum -c -
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v6.2.15 >/dev/null 2>&1; then
+            echo 'Release v6.2.15 already exists'
+            exit 0
+          fi
+          gh release create v6.2.15 歌词标签_6.2.15.apk \
+            --title '歌词标签 v6.2.15' \
+            --notes '还原简洁经典界面，移除磨砂玻璃、玻璃材质与椒盐音乐风格布局；保留音乐下载、24bit 登录、更新推送、歌曲删除与卡密校验等功能。' \
+            --target "$GITHUB_SHA"
