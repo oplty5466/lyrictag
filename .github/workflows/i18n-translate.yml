@@ -5,7 +5,12 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/i18n-translate.yml'
+      - 'i18n_work/units.json'
   workflow_dispatch:
+
+concurrency:
+  group: i18n-translate
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -19,9 +24,9 @@ jobs:
         run: |
           mkdir -p i18n_work
           curl -fL --retry 3 --max-time 120 -o i18n_work/units.json 'https://aka.doubaocdn.com/s/35lZDjYp3V'
-          curl -fL --retry 3 --max-time 120 -o i18n_work/translate_units.py 'https://aka.doubaocdn.com/s/yQPNLCOcl9'
+          curl -fL --retry 3 --max-time 120 -o i18n_work/translate_google.py 'https://aka.doubaocdn.com/s/WGy6aaxVzl'
       - name: Translate English
-        run: python3 i18n_work/translate_units.py en
+        run: python3 i18n_work/translate_google.py en
       - name: Commit English
         run: |
           git config user.name 'github-actions[bot]'
@@ -39,9 +44,9 @@ jobs:
         run: |
           mkdir -p i18n_work
           curl -fL --retry 3 --max-time 120 -o i18n_work/units.json 'https://aka.doubaocdn.com/s/35lZDjYp3V'
-          curl -fL --retry 3 --max-time 120 -o i18n_work/translate_units.py 'https://aka.doubaocdn.com/s/yQPNLCOcl9'
+          curl -fL --retry 3 --max-time 120 -o i18n_work/translate_google.py 'https://aka.doubaocdn.com/s/WGy6aaxVzl'
       - name: Translate Japanese
-        run: python3 i18n_work/translate_units.py ja
+        run: python3 i18n_work/translate_google.py ja
       - name: Commit Japanese
         run: |
           git config user.name 'github-actions[bot]'
