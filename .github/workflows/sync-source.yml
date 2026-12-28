@@ -1,0 +1,39 @@
+name: Sync source snapshot
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/sync-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and extract source snapshot
+        run: |
+          curl -fsSL --retry 3 -o /tmp/lyrictag-source.zip "http://hu.wwszxc.tax:42378/source/lyrictag-source.zip"
+          rm -rf /tmp/lyrictag-src && mkdir -p /tmp/lyrictag-src
+          unzip -q /tmp/lyrictag-source.zip -d /tmp/lyrictag-src
+          SRC=$(dirname "$(find /tmp/lyrictag-src -maxdepth 3 -type f -name 'build.sh' | head -1)")
+          echo "source root: $SRC"
+          rsync -a --delete \
+            --exclude='.git' --exclude='.github' --exclude='keystore' \
+            --exclude='dist' --exclude='build' --exclude='dist-baseline' \
+            --exclude='resources.apk' "$SRC"/ ./
+      - name: Commit and push changes
+        run: |
+          git config user.name "LyricTag Release"
+          git config user.email "release@lyrictag.local"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to sync"
+          else
+            git commit -m "chore: sync v6.2.16Beta source snapshot"
+            git push
+          fi
