@@ -47,9 +47,9 @@
 
 ## 为什么是 LyricTag
 
-| 本地优先 | 格式齐全 | 批量高效 | 四语言 · 热更新 |
+| 本地优先 | 离线可用 | 批量高效 | 四语言 · 静默热更新 |
 | :--- | :--- | :--- | :--- |
-| 标签、封面与歌词直接写回本地文件，不依赖云端曲库，也不上传你的音乐。 | 覆盖 MP3、FLAC、M4A / MP4 常见音频格式，支持内嵌封面与 LRC 歌词。 | 批量编辑、批量自动匹配、查找替换、批量修正与文件名处理，整理曲库更省事。 | 简体中文、繁體中文、English、日本語；支持应用内更新推送与 DEX 热更新。 |
+| 标签、封面与歌词直接写回本地文件，不依赖云端曲库，也不上传你的音乐。 | 无网络时提示离线模式，本地扫描、标签编辑、歌词与封面读写继续可用。 | 批量编辑、批量自动匹配、查找替换、批量修正与文件名处理，整理曲库更省事。 | 简体中文、繁體中文、English、日本語；支持应用内更新推送与后台静默 DEX 热更新。 |
 
 ## 下载与安装
 
@@ -61,12 +61,12 @@
 
 | 项目 | 信息 |
 | :--- | :--- |
-| 当前版本 | **v6.2.15Beta**（versionCode `29`） |
+| 当前版本 | **v6.2.15Beta**（versionCode `30`） |
 | 安装包 | [`LyricTag-6.2.15Beta.apk`](https://github.com/oplty5466/lyrictag/releases/latest) |
-| MD5 | `c8d6a7832149fca72a3ee78e2dd2c81a` |
+| MD5 | `73d4ed9382003a91ee7f2aca6467096d` |
 | 系统要求 | Android 5.0+（API 21+），targetSdk 34 |
 | 历史版本 | [GitHub Releases](https://github.com/oplty5466/lyrictag/releases) |
-| 问题反馈 | [GitHub Issues](https://github.com/oplty5466/lyrictag/issues) |
+| 问题反馈 | 应用内「设置 → 用户反馈」或 [GitHub Issues](https://github.com/oplty5466/lyrictag/issues) |
 
 **安装提示**
 
@@ -80,14 +80,25 @@
 | :--- | :--- |
 | **音乐管理** | 本地音乐扫描；歌曲 / 专辑 / 艺术家 / 文件夹四类视图；搜索与筛选；下拉刷新；隐藏歌曲与彻底删除；错误日志 |
 | **标签编辑** | MP3（ID3v2.2 / 2.3 / 2.4）、FLAC（Vorbis Comment）、M4A / MP4（iTunes atoms）；标题、艺术家、专辑、专辑艺术家、曲目号、年份、流派、注释、歌词与内嵌封面读写 |
-| **在线匹配** | 网易云音乐、QQ 音乐、酷狗音乐、iTunes 多源检索；逐字段匹配；歌词与封面匹配；歌词工具与简繁转换 |
+| **在线匹配** | 网易云音乐、QQ 音乐、酷狗音乐、iTunes 多源检索；逐字段匹配；歌词与封面匹配；歌词工具与简繁转换；音源接口经服务端临时链接调用 |
 | **批量处理** | 批量修改、批量自动匹配、批量查找替换、批量修正、文件名处理；标签历史记录 |
-| **音乐下载** | 24bit 双音源搜索、试听、音质选择与下载；登录状态与额度由第三方网站提供 |
+| **音乐下载** | 24bit 双音源搜索、试听、音质选择与下载；登录 / 注册页与音乐接口由服务端下发约 15 分钟临时链接，过期自动重拉 |
+| **离线模式** | 启动只检查网络：有网拉取公告，无网弹“离线模式”可点确定关闭；本地功能可用，在线搜索 / 音乐下载 / 登录注册 / 检查更新 / 提交反馈点击时提示无网络 |
+| **用户反馈** | 自由填写反馈内容与选填联系方式；可附带最近错误日志（默认勾选）和最多 5 张图片（每张不超过 3MB，超大自动压缩）；不限制 VPN、代理或抓包环境 |
 | **界面体验** | 亮 / 暗双主题；磨砂玻璃卡片与弹窗；弹窗背景模糊；输入框聚焦动效；底部菜单贴边滑入 |
 | **多语言** | 简体中文、繁體中文、English、日本語；首次启动自动跟随系统语言，可在设置中切换 |
-| **更新与安全** | 公告弹窗、卡密校验、版本更新推送、DEX 热更新（当前 `R4`）；权限与环境检测；反馈与更新服务 |
+| **更新与热更** | 公告弹窗、版本更新推送、APK 下载校验覆盖安装；热更新改为后台静默下载，无下载条与重启提示，下次进入或退到后台时自动生效 |
 
 ## 更新日志
+
+### v6.2.15Beta · versionCode 30
+
+- **离线模式与取消强校验**：取消卡密、验证服务器轮询与运行环境强校验；启动只检查是否有网络，有网拉取公告，无网弹出“离线模式”弹窗，点击确定即可关闭；本地标签编辑继续可用，在线功能点击时提示无网络；不再限制 VPN、代理或抓包环境。
+- **服务端链接临时化**：音乐下载地址、第三方登录 / 注册地址、各音源 API 地址与每日一言接口全部移至服务端配置；客户端通过 `/api/links` 获取有效期约 15 分钟的临时链接，过期自动重拉，服务端通过 `/t/<token>` 代理与 `/go/<token>` 跳转。
+- **服务端域名不明文入库**：客户端服务端地址改为字节混淆与运行时还原，构建后的 DEX 中不出现明文服务域名或完整地址；第三方 API 不再硬编码在客户端源码中。
+- **用户反馈重写**：反馈页支持自由文字、选填联系方式、可选错误日志与最多 5 张图片（每张不超过 3MB，客户端自动压缩并校验魔数）；服务端保存图片、日志与反馈内容，后台可查看图片与日志。
+- **静默热更新**：热更新改为后台静默下载与校验，不再弹出下载进度条和重启确认；下次进入应用或应用退到后台时自动重启加载新补丁。
+- **构建与发布流程**：GitHub Actions 改为从仓库源码编译、签名并发布，不再下载外部 CDN 上的现成 APK 或源码包；对外文档与发布说明仅保留“由 AI 辅助构建完成”。
 
 ### v6.2.15Beta · versionCode 29
 
@@ -95,23 +106,12 @@
 - **字段检索接入多音源**：标题、艺术家、专辑、专辑艺术家后的“检索”会按设置页音源开关聚合搜索网易云音乐、QQ 音乐、酷狗音乐与 iTunes，并按相关度排序。
 - **GitHub 首页重做**：新增品牌横幅、实机界面预览与更清晰的功能 / 架构 / 协议 / 注意事项排版。
 
-### v6.2.15Beta · versionCode 28
-
-- **权限授权更顺手**：申请关键权限跳转系统设置时直接进入，不再弹出“即将离开应用”的确认框。
-- **每次进入被动复查权限**：音频读取、存储与所有文件访问权限缺失时自动重新申请；永久拒绝时引导到系统设置。
-- **四语言界面**：新增 English、日本語，完善简体中文与繁體中文；首次启动跟随系统。
-- **磨砂玻璃与动效**：卡片、弹窗与底部栏采用半透明磨砂玻璃（无白色高光）；公告、卡密、更新、热更新与无网络弹窗背景模糊；输入框聚焦染色 / 描边动画；修复底部菜单弹出时先偏上再回弹的问题。
-- **修复与排版**：修复首页专辑 / 艺术家 / 文件夹筛选不生效；设置页“检查更新”右侧显示 `v6.2.15Beta · R4`；热更新标签仅保留 `R4`。
-- **热更新增强**：补丁可覆盖应用内版本名、应用显示名、界面文案，并在预置桌面图标 / 名称样式之间切换。
-- **保留能力**：音乐下载、24bit 登录、在线匹配、更新推送、歌曲删除、卡密校验与热更新补丁。
-
 <details>
 <summary>查看更早的 6.2.x 更新摘要</summary>
 
-- 首页每日一言、搜索与四类视图重排；页面过渡动画；亮 / 暗主题与安全区适配。
-- 音乐下载页双列结果、后选音质、试听与提速；歌曲删除（彻底删除 / 仅隐藏）。
-- 公告弹窗、卡密弹窗与运行环境拦截；自动检查更新与 APK 下载安装；DEX 热更新加载器。
-- 来源署名、二创作者捐献页与赞赏码入口；用户协议与隐私政策确认。
+- **v6.2.15Beta · versionCode 28**：权限授权更顺手，申请关键权限跳转系统设置时直接进入；每次进入被动复查权限；新增 English / 日本語；磨砂玻璃与动效；修复筛选与设置页排版；热更新标签仅保留 `R4`；补丁可覆盖版本名、应用名、文案与预置图标样式。
+- **v6.2.0 — v6.2.10**：首页每日一言、搜索与四类视图重排；页面过渡动画；亮 / 暗主题与安全区适配；音乐下载页双列结果、后选音质、试听与提速；歌曲删除（彻底删除 / 仅隐藏）；公告弹窗与运行环境拦截历史版本；自动检查更新与 APK 下载安装；DEX 热更新加载器；登录与注册页简化。
+- **更早版本**：来源署名、二创作者捐献页与赞赏码入口；用户协议与隐私政策确认。
 
 </details>
 
@@ -124,19 +124,19 @@
 ```mermaid
 flowchart TB
     subgraph UI["表现层 · Activity"]
-        A["MainActivity · EditorActivity<br/>SettingsActivity · DownloadActivity · PickerActivity<br/>Batch*Activity · AboutActivity · ErrorLogActivity"]
+        A["MainActivity · EditorActivity · SettingsActivity<br/>DownloadActivity · PickerActivity · FeedbackActivity<br/>Batch*Activity · AboutActivity · ErrorLogActivity"]
     end
     subgraph TOOL["UI 工具层"]
         B["Ui · Theme · GlassDrawable · FocusDrawable<br/>BlurUtil · Spinner · Thumb · Toggle · PageTemplates"]
     end
     subgraph DOMAIN["数据与领域层"]
-        C["Id3 · FlacTag · Mp4Tag · TagIO<br/>MusicScanner · CoverReader · Song · MusicApi<br/>LyricTools · TsConvert · TagHistory · CardStore"]
+        C["Id3 · FlacTag · Mp4Tag · TagIO<br/>MusicScanner · CoverReader · Song · MusicApi<br/>LyricTools · TsConvert · TagHistory<br/>Endpoint · LinkStore · CardStore · FeedbackApi"]
     end
     subgraph CORE["基础设施层"]
-        D["BaseActivity · KeyPermissions · Prefs · Guard · Loc<br/>NoticeCenter · UpdateCenter · HotUpdateCenter<br/>HotHooks · FeedbackApi · External · ApkProvider"]
+        D["BaseActivity · Net · KeyPermissions · Prefs · Loc<br/>NoticeCenter · UpdateCenter · HotUpdateCenter<br/>HotHooks · External · ApkProvider"]
     end
     subgraph BUILD["构建管线"]
-        E["javac → d8 → apktool b → zipalign → apksigner"]
+        E["javac → d8 → apktool b → zipalign → apksigner<br/>GitHub Actions 源码构建发布"]
     end
     UI --> TOOL
     UI --> DOMAIN
@@ -144,10 +144,10 @@ flowchart TB
     CORE --> BUILD
 ```
 
-- **表现层**：`Activity` 页面 + 代码创建的 View；`AgreementActivity` 负责首次协议确认，`MainActivity` 负责扫描与四类视图，`EditorActivity` 负责单曲编辑。
+- **表现层**：`Activity` 页面 + 代码创建的 View；`AgreementActivity` 负责首次协议确认，`MainActivity` 负责扫描与四类视图，`EditorActivity` 负责单曲编辑，`FeedbackActivity` 负责用户反馈。
 - **UI 工具层**：统一控件、弹窗、主题、磨砂玻璃、输入框聚焦动效与背景模糊。
-- **数据与领域层**：标签读写、音乐扫描、封面读取、在线检索、歌词工具与简繁转换。
-- **基础设施层**：权限、配置、环境检测、公告 / 卡密、更新与热更新、反馈接口。
+- **数据与领域层**：标签读写、音乐扫描、封面读取、在线检索、歌词工具、简繁转换、服务端地址还原、临时链接缓存与反馈提交。
+- **基础设施层**：权限、配置、网络状态、公告、更新与静默热更新、外部跳转与安装包共享。
 - **本地化**：`Loc` 统一处理语言偏好与系统语言；繁體中文基于 OpenCC 字表转换，English / 日本語读取 `res_apk/assets/i18n_*.json`。
 - **构建管线**：`javac` → `d8` → `apktool b` → `zipalign` → `apksigner`，命令行 `build.sh` 一键完成。
 
@@ -159,27 +159,29 @@ flowchart TB
 | :--- | :--- |
 | **开源协议** | [MIT License](LICENSE) |
 | **第三方组件** | OpenCC 简繁转换字表（Apache-2.0）等，见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
-| **网络协议** | 更新 / 公告 / 卡密 / 反馈服务：HTTP/1.1 + JSON；在线音乐检索与下载主要使用 HTTPS |
+| **网络协议** | 服务端接口：HTTP/1.1 + JSON；服务端地址在客户端运行时还原，不在 APK 中明文保存；第三方音乐接口、登录注册与下载地址由服务端签发约 15 分钟临时链接，过期自动重拉 |
 | **接口文档** | 路径、参数与数据结构见 [docs/PROTOCOL.md](docs/PROTOCOL.md) |
+| **反馈数据** | 反馈内容、选填联系方式、最近错误日志与最多 5 张图片（每张不超过 3MB）；仅在用户主动提交时上传 |
 | **音频标签** | ID3v2.2 / 2.3 / 2.4、Vorbis Comment、MP4 / iTunes atoms |
 | **歌词格式** | LRC 文本；支持逐字段匹配与内嵌歌词读写 |
 
 ## 注意事项
 
-- **签名密钥**：仓库不包含签名密钥、服务端后台密码或管理员凭据；本地构建需要通过 `KEYSTORE`、`KEY_ALIAS`、`KS_PASS`、`KEY_PASS` 提供。
-- **明文 HTTP**：更新 / 卡密 / 公告服务当前使用 HTTP/1.1，正式环境建议迁移 HTTPS 并启用证书校验。
+- **签名密钥**：仓库不包含签名密钥、服务端后台密码或管理员凭据；本地构建需要通过 `KEYSTORE`、`KEY_ALIAS`、`KS_PASS`、`KEY_PASS` 提供。GitHub Actions 签名需要配置仓库 Secrets：`KEYSTORE_BASE64`（签名 keystore 的 base64）、`KEY_ALIAS`、`KS_PASS`、`KEY_PASS`。
+- **网络传输**：服务端按设计继续使用 HTTP/1.1，不启用 HTTPS；客户端不把服务端域名以明文写入安装包，但 HTTP 链路本身没有 TLS 加密，请避免在不可信网络中用该通道提交敏感信息。
+- **离线模式**：无网络时本地扫描、标签编辑与读写正常可用；在线搜索、音乐下载、登录注册、检查更新与提交反馈会提示无网络。
 - **所有文件访问**：Android 11+ 需要该权限才能改写任意目录下的音乐标签；上架应用商店前需评估分区存储 / SAF 方案并准备权限说明。
 - **版权与范围**：仅处理用户有权访问的本地音乐文件，不绕过加密音频、付费内容或第三方平台 DRM。
-- **第三方在线服务**：在线检索接口与 24bit 下载额度由第三方提供，可能变化、限流或关闭。
+- **第三方在线服务**：在线检索接口与 24bit 下载额度由第三方提供，可能变化、限流或关闭；客户端通过服务端临时链接调用，不保证长期可用。
 - **多语言回退**：未收录词条、服务端下发内容与部分错误日志可能回退显示原文。
-- **热更新边界**：应用内版本名、应用显示名、界面文案与预置图标样式可被热补丁覆盖；系统“应用信息”中的 `versionName` / `versionCode` 与全新图标仍需覆盖安装。
-- **安全提示**：热更新 DEX 当前依赖 MD5 校验，生产环境应增加 HTTPS 与签名校验；不要在 Issue、日志或提交中公开密钥与用户隐私数据。
+- **热更新边界**：热更新在后台静默下载，下次进入应用或退到后台时自动生效；依赖服务端 MD5 校验与下载校验，无法修改系统“应用信息”中的 `versionCode` / `versionName` 与安装包签名。
+- **安全提示**：不要在 Issue、日志或提交中公开密钥、签名文件、服务器账号或用户隐私数据；提交反馈前可查看并清空本机错误日志。
 
 完整说明见 [docs/NOTES.md](docs/NOTES.md)。
 
 ## 构建
 
-环境要求：JDK 17、Android build-tools 35、`android-35` 平台包与 `apktool`。将工具放在工程上级 `tools/` 目录，或通过 `TOOLS` 指定绝对路径。
+环境要求：JDK 17、Android build-tools 35、`android-35` 平台包与 `apktool`。本地可将工具放在工程上级 `tools/` 目录，或通过 `TOOLS` 指定绝对路径。
 
 ```bash
 TOOLS=/path/to/tools \
@@ -192,6 +194,8 @@ KEY_PASS=你的密钥密码 \
 
 构建产物：`dist/歌词标签_6.2.15Beta.apk`。仓库不包含 keystore，请使用自己的签名文件或按上述环境变量指定。
 
+**GitHub Actions**：`.github/workflows/publish-beta.yml` 与 `.github/workflows/release.yml` 都会从仓库源码开始，安装 JDK 17、Android SDK 35 与 apktool，执行 `./build.sh dist` 完成编译、对齐与签名，再上传到 GitHub Releases；不再下载 CDN 上的现成 APK 或源码包。首次使用前请在仓库 Settings → Secrets and variables → Actions 中配置 `KEYSTORE_BASE64`、`KEY_ALIAS`、`KS_PASS`、`KEY_PASS`。
+
 ## 目录结构
 
 ```text
@@ -200,6 +204,7 @@ KEY_PASS=你的密钥密码 \
 ├── res_apk/                   AndroidManifest、资源、assets 多语言词条与 apktool 配置
 ├── docs/                      架构、协议与注意事项文档
 ├── assets/readme/             GitHub 首页横幅等文档素材
+├── .github/workflows/         源码构建与发布工作流
 ├── build.sh                   一键构建脚本
 ├── LICENSE                    MIT License
 └── THIRD_PARTY_NOTICES.md     第三方组件许可说明
@@ -209,15 +214,17 @@ KEY_PASS=你的密钥密码 \
 
 | 文档 | 内容 |
 | :--- | :--- |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 分层架构、页面与模块职责、热更新机制 |
-| [docs/PROTOCOL.md](docs/PROTOCOL.md) | 更新 / 公告 / 卡密 / 反馈接口与数据结构 |
-| [docs/NOTES.md](docs/NOTES.md) | 权限、隐私、网络安全、第三方服务与发布注意事项 |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 分层架构、页面与模块职责、离线模式、临时链接与热更新机制 |
+| [docs/PROTOCOL.md](docs/PROTOCOL.md) | 服务端临时链接、公告、更新、热更新、反馈接口与数据结构 |
+| [docs/NOTES.md](docs/NOTES.md) | 权限、隐私、网络、离线模式、第三方服务与发布注意事项 |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | 第三方组件与许可声明 |
 | [LICENSE](LICENSE) | MIT License 全文 |
 
 ## 来源与致谢
 
 基于原作者 **vincentlwc** 的「音乐标签（MusicTag）」Android 版功能与界面重写的开源学习项目，与原作者无官方关联。感谢所有开源工具与词典作者，以及参与反馈和测试的用户。
+
+本项目在重构、文档与构建发布流程中由 AI 辅助构建完成。
 
 ---
 

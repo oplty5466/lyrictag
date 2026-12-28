@@ -34,7 +34,6 @@ import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.TextView;
 import com.xjcheng.musictageditor.glass.DailyQuote;
-import com.xjcheng.musictageditor.glass.Guard;
 import com.xjcheng.musictageditor.glass.data.CoverReader;
 import com.xjcheng.musictageditor.glass.data.MusicScanner;
 import com.xjcheng.musictageditor.glass.data.Song;
@@ -129,7 +128,6 @@ public class MainActivity extends BaseActivity {
     private boolean refreshActive = false;
     private boolean refreshNeedsDiff = false;
     private float pullRaw = 0.0f;
-    private boolean guardBlocked = false;
     private boolean noticeChecked = false;
     private final Set<String> editedPaths = new HashSet();
 
@@ -152,14 +150,6 @@ public class MainActivity extends BaseActivity {
         super.onCreate(bundle);
         this.refreshThreshold = Ui.dp(this, 62.0f);
         this.refreshMax = Ui.dp(this, 108.0f);
-        Guard.Result check = Guard.check(this);
-        if (!check.ok) {
-            this.guardBlocked = true;
-            buildUi();
-            this.pageRoot.setAlpha(1.0f);
-            showRuntimeGuard(check);
-            return;
-        }
         buildUi();
         this.initialScanNeeded = loadCachedSongs();
         applyFilter(false);
@@ -234,6 +224,9 @@ public class MainActivity extends BaseActivity {
         View circleIcon = circleIcon(R.drawable.ic_download, new Runnable() {
             @Override
             public void run() {
+                if (!Net.require(MainActivity.this)) {
+                    return;
+                }
                 TransitionHelper.open(MainActivity.this, MainActivity.this.lastHeaderButton, new Intent(MainActivity.this, (Class<?>) DownloadActivity.class));
             }
         });
@@ -822,100 +815,6 @@ public class MainActivity extends BaseActivity {
         }, 520L);
     }
 
-    public void showRuntimeGuard(Guard.Result result) {
-        this.guardBlocked = true;
-        try {
-            buildGuardBlock(result);
-        } catch (Throwable th) {
-        }
-    }
-
-    public void buildGuardBlock(final Guard.Result result) {
-        final android.view.ViewGroup content = (android.view.ViewGroup) findViewById(android.R.id.content);
-        if (content == null) {
-            return;
-        }
-        View old = content.findViewWithTag("guard_overlay");
-        if (old != null) {
-            content.removeView(old);
-        }
-        final FrameLayout frameLayout = new FrameLayout(this);
-        frameLayout.setTag("guard_overlay");
-        frameLayout.setClickable(true);
-        frameLayout.setBackgroundColor(Theme.bg(this));
-
-        final ImageView blurView = new ImageView(this);
-        blurView.setScaleType(ImageView.ScaleType.FIT_XY);
-        frameLayout.addView(blurView, new FrameLayout.LayoutParams(-1, -1));
-
-        final View scrim = new View(this);
-        scrim.setBackgroundColor(Theme.isDark(this) ? 0x3D0B0B0D : 0x33FFFFFF);
-        frameLayout.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-
-        LinearLayout linearLayout = new LinearLayout(this);
-        linearLayout.setOrientation(1);
-        linearLayout.setGravity(17);
-        linearLayout.setPadding(Ui.dp(this, 22.0f), Ui.statusBarHeight(this) + Ui.dp(this, 24.0f), Ui.dp(this, 22.0f), Ui.dp(this, 24.0f));
-        LinearLayout card = Ui.card(this);
-        card.setPadding(Ui.dp(this, 24.0f), Ui.dp(this, 30.0f), Ui.dp(this, 24.0f), Ui.dp(this, 26.0f));
-        ImageView icon = Ui.icon(this, R.drawable.ic_info, Theme.accent(this), 46);
-        LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(Ui.dp(this, 46.0f), Ui.dp(this, 46.0f));
-        layoutParams.bottomMargin = Ui.dp(this, 16.0f);
-        card.addView(icon, layoutParams);
-        card.addView(Ui.text(this, result.title, 20.0f, true, Theme.label(this)));
-        TextView text = Ui.text(this, result.reason, 14.5f, false, Theme.label2(this));
-        text.setLineSpacing(Ui.dp(this, 3.0f), 1.35f);
-        LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams2.topMargin = Ui.dp(this, 12.0f);
-        card.addView(text, layoutParams2);
-        TextView primaryButton = Ui.primaryButton(this, "重试");
-        LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 46.0f));
-        layoutParams3.topMargin = Ui.dp(this, 22.0f);
-        primaryButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Guard.Result check = Guard.check(MainActivity.this);
-                if (check.ok) {
-                    MainActivity.this.guardBlocked = false;
-                    MainActivity.this.recreate();
-                } else {
-                    MainActivity.this.buildGuardBlock(check);
-                }
-            }
-        });
-        card.addView(primaryButton, layoutParams3);
-        TextView tintButton = Ui.tintButton(this, "退出应用");
-        tintButton.setGravity(17);
-        LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, Ui.dp(this, 44.0f));
-        layoutParams4.topMargin = Ui.dp(this, 10.0f);
-        tintButton.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                MainActivity.this.finishAffinity();
-            }
-        });
-        card.addView(tintButton, layoutParams4);
-        linearLayout.addView(card, new LinearLayout.LayoutParams(-1, -2));
-        frameLayout.addView(linearLayout, new FrameLayout.LayoutParams(-1, -1));
-
-        content.addView(frameLayout, new FrameLayout.LayoutParams(-1, -1));
-        frameLayout.post(new Runnable() {
-            @Override
-            public void run() {
-                try {
-                    frameLayout.setVisibility(View.INVISIBLE);
-                    android.graphics.Bitmap bmp = BlurUtil.captureBlurred(content, 26.0f);
-                    frameLayout.setVisibility(View.VISIBLE);
-                    if (bmp != null) {
-                        blurView.setImageBitmap(bmp);
-                    }
-                } catch (Throwable ignored) {
-                    frameLayout.setVisibility(View.VISIBLE);
-                }
-            }
-        });
-    }
-
     public void updateTabStyles() {
         int accent = (Theme.accent(this) & 16777215) | 520093696;
         int i = TAB_SONGS;
@@ -1049,14 +948,6 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (this.guardBlocked) {
-            if (Guard.check(this).ok) {
-                this.guardBlocked = false;
-                recreate();
-                return;
-            }
-            return;
-        }
         if (!hasAccess()) {
             askForAccess();
             return;
@@ -1068,8 +959,10 @@ public class MainActivity extends BaseActivity {
             NoticeCenter.maybeShow(this, new Runnable() {
                 @Override
                 public void run() {
-                    UpdateCenter.checkOnLaunch(MainActivity.this);
-                    HotUpdateCenter.checkOnLaunch(MainActivity.this);
+                    if (Net.hasNetwork(MainActivity.this)) {
+                        UpdateCenter.checkOnLaunch(MainActivity.this);
+                        HotUpdateCenter.checkOnLaunch(MainActivity.this);
+                    }
                 }
             });
         }

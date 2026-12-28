@@ -211,10 +211,10 @@ public class SettingsActivity extends BaseActivity {
         card5.addView(Ui.divider(this, 16));
         TextView text8 = Ui.text(this, "", 15.0f, false, Theme.label2(this));
         this.errorValue = text8;
-        card5.addView(linkRow("错误日志与反馈", text8, new Runnable() {
+        card5.addView(linkRow("用户反馈", text8, new Runnable() {
             @Override
             public void run() {
-                TransitionHelper.open(SettingsActivity.this, SettingsActivity.this.lastRowView, new Intent(SettingsActivity.this, (Class<?>) ErrorLogActivity.class));
+                TransitionHelper.open(SettingsActivity.this, SettingsActivity.this.lastRowView, new Intent(SettingsActivity.this, (Class<?>) FeedbackActivity.class));
             }
         }));
         card5.addView(Ui.divider(this, 16));
@@ -360,14 +360,10 @@ public class SettingsActivity extends BaseActivity {
         if (this.kgToggle != null) {
             this.kgToggle.setChecked(Prefs.kugouEnabled(this));
         }
-        int count = ErrorLog.count(this);
         TextView textView2 = this.errorValue;
-        if (count == 0) {
-            str2 = "暂无";
-        } else {
-            str2 = count + " 条";
+        if (textView2 != null) {
+            textView2.setText("去提交");
         }
-        textView2.setText(str2);
         if (this.hiddenValue != null) {
             int size = Prefs.hiddenSongs(this).size();
             this.hiddenValue.setText(size != 0 ? size + " 首" : "暂无");

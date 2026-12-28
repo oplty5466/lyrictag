@@ -288,8 +288,8 @@ public final class MusicApi {
 
     public static List<Result> searchQQ(String str, int limit) throws Exception {
         ArrayList<Result> out = new ArrayList<>();
-        String url = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?key=" + enc(str) + "&format=json&inCharset=utf8&outCharset=utf-8&utf8=1";
-        JSONObject data = new JSONObject(httpGet(url, "https://y.qq.com/")).optJSONObject("data");
+        String url = LinkStore.t("qq_search", "?key=" + enc(str) + "&format=json&inCharset=utf8&outCharset=utf-8&utf8=1");
+        JSONObject data = new JSONObject(httpGet(url)).optJSONObject("data");
         JSONObject song = data == null ? null : data.optJSONObject("song");
         JSONArray arr = song == null ? null : song.optJSONArray("itemlist");
         if ((arr == null || arr.length() == 0) && str != null) {
@@ -301,8 +301,8 @@ public final class MusicApi {
             if (cut > 0) {
                 shortKey = shortKey.substring(0, cut).trim();
                 if (shortKey.length() > 0) {
-                    String url2 = "https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?key=" + enc(shortKey) + "&format=json&inCharset=utf8&outCharset=utf-8&utf8=1";
-                    JSONObject data2 = new JSONObject(httpGet(url2, "https://y.qq.com/")).optJSONObject("data");
+                    String url2 = LinkStore.t("qq_search", "?key=" + enc(shortKey) + "&format=json&inCharset=utf8&outCharset=utf-8&utf8=1");
+                    JSONObject data2 = new JSONObject(httpGet(url2)).optJSONObject("data");
                     JSONObject song2 = data2 == null ? null : data2.optJSONObject("song");
                     arr = song2 == null ? null : song2.optJSONArray("itemlist");
                 }
@@ -329,7 +329,7 @@ public final class MusicApi {
             r.title = name;
             r.artist = singer;
             try {
-                String detail = httpGet("https://c.y.qq.com/v8/fcg-bin/fcg_play_single_song.fcg?songmid=" + enc(mid) + "&format=json", "https://y.qq.com/");
+                String detail = httpGet(LinkStore.t("qq_detail", "?songmid=" + enc(mid) + "&format=json"));
                 JSONArray d = new JSONObject(detail).optJSONArray("data");
                 if (d != null && d.length() > 0) {
                     JSONObject s = d.optJSONObject(0);
@@ -359,7 +359,8 @@ public final class MusicApi {
                             r.album = stripTags(album.optString("name", ""));
                             String amid = album.optString("mid", "");
                             if (amid.length() > 0) {
-                                r.coverUrl = "https://y.gtimg.cn/music/photo_new/T002R500x500M000" + amid + ".jpg";
+                                String coverBase = LinkStore.raw("qq_cover");
+                                r.coverUrl = coverBase.length() > 0 ? coverBase + amid + ".jpg" : LinkStore.t("qq_cover", amid + ".jpg");
                             }
                             String pub = album.optString("time_public", "");
                             if (pub.length() >= 4) {
@@ -379,8 +380,8 @@ public final class MusicApi {
         ArrayList<Result> out = new ArrayList<>();
         int size = Math.max(1, limit);
         int page = Math.max(0, offset) / size + 1;
-        String url = "https://songsearch.kugou.com/song_search_v2?keyword=" + enc(str) + "&page=" + page + "&pagesize=" + size + "&platform=WebFilter&format=json";
-        JSONObject data = new JSONObject(httpGet(url, "https://www.kugou.com/")).optJSONObject("data");
+        String url = LinkStore.t("kugou_search", "?keyword=" + enc(str) + "&page=" + page + "&pagesize=" + size + "&platform=WebFilter&format=json");
+        JSONObject data = new JSONObject(httpGet(url)).optJSONObject("data");
         JSONArray lists = data == null ? null : data.optJSONArray("lists");
         if (lists == null) {
             return out;
@@ -426,7 +427,7 @@ public final class MusicApi {
     public static List<Result> searchNetEase(String str, int i, int i2) throws Exception {
         JSONArray optJSONArray;
         ArrayList arrayList = new ArrayList();
-        JSONObject optJSONObject = new JSONObject(httpGet("https://music.163.com/api/cloudsearch/pc?s=" + enc(str) + "&type=1&offset=" + Math.max(0, i) + "&limit=" + Math.max(1, i2), "https://music.163.com/")).optJSONObject("result");
+        JSONObject optJSONObject = new JSONObject(httpGet(LinkStore.t("netease_cloudsearch", "?s=" + enc(str) + "&type=1&offset=" + Math.max(0, i) + "&limit=" + Math.max(1, i2)))).optJSONObject("result");
         if (optJSONObject == null || (optJSONArray = optJSONObject.optJSONArray("songs")) == null) {
             return arrayList;
         }
@@ -480,7 +481,7 @@ public final class MusicApi {
 
     public static List<Result> searchItunes(String str, int i, int i2) throws Exception {
         ArrayList arrayList = new ArrayList();
-        JSONArray optJSONArray = new JSONObject(httpGet("https://itunes.apple.com/search?term=" + enc(str) + "&media=music&limit=" + Math.max(1, i2) + "&offset=" + Math.max(0, i) + "&country=CN", null)).optJSONArray("results");
+        JSONArray optJSONArray = new JSONObject(httpGet(LinkStore.t("itunes_search", "?term=" + enc(str) + "&media=music&limit=" + Math.max(1, i2) + "&offset=" + Math.max(0, i) + "&country=CN"), null)).optJSONArray("results");
         if (optJSONArray == null) {
             return arrayList;
         }
@@ -554,7 +555,7 @@ public final class MusicApi {
 
     public static String lyricsNetEase(long j) throws Exception {
         String optString;
-        JSONObject optJSONObject = new JSONObject(httpGet("https://music.163.com/api/song/lyric?id=" + j + "&lv=1&kv=1&tv=-1", "https://music.163.com/")).optJSONObject("lrc");
+        JSONObject optJSONObject = new JSONObject(httpGet(LinkStore.t("netease_lyric", "?id=" + j + "&lv=1&kv=1&tv=-1"))).optJSONObject("lrc");
         if (optJSONObject == null || (optString = optJSONObject.optString("lyric")) == null || optString.trim().length() <= 0) {
             return null;
         }
@@ -562,8 +563,8 @@ public final class MusicApi {
     }
 
     public static String lyricsQQ(String mid) throws Exception {
-        String url = "https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?songmid=" + enc(mid) + "&format=json&nobase64=1";
-        JSONObject j = new JSONObject(httpGet(url, "https://y.qq.com/"));
+        String url = LinkStore.t("qq_lyric", "?songmid=" + enc(mid) + "&format=json&nobase64=1");
+        JSONObject j = new JSONObject(httpGet(url));
         String lyric = j.optString("lyric", "");
         if (lyric == null || lyric.trim().length() == 0) {
             return null;
@@ -572,8 +573,8 @@ public final class MusicApi {
     }
 
     public static String lyricsKugou(String hash, long durationMs) throws Exception {
-        String searchUrl = "https://krcs.kugou.com/search?ver=1&man=yes&client=mobi&keyword=&duration=" + Math.max(0L, durationMs) + "&hash=" + enc(hash);
-        JSONArray arr = new JSONObject(httpGet(searchUrl, "https://www.kugou.com/")).optJSONArray("candidates");
+        String searchUrl = LinkStore.t("kugou_lyric_search", "?ver=1&man=yes&client=mobi&keyword=&duration=" + Math.max(0L, durationMs) + "&hash=" + enc(hash));
+        JSONArray arr = new JSONObject(httpGet(searchUrl)).optJSONArray("candidates");
         if (arr == null || arr.length() == 0) {
             return null;
         }
@@ -586,8 +587,8 @@ public final class MusicApi {
         if (id.length() == 0 || accesskey.length() == 0) {
             return null;
         }
-        String dlUrl = "https://lyrics.kugou.com/download?ver=1&client=pc&id=" + enc(id) + "&accesskey=" + enc(accesskey) + "&fmt=lrc&charset=utf8";
-        JSONObject dl = new JSONObject(httpGet(dlUrl, "https://www.kugou.com/"));
+        String dlUrl = LinkStore.t("kugou_lyric_download", "?ver=1&client=pc&id=" + enc(id) + "&accesskey=" + enc(accesskey) + "&fmt=lrc&charset=utf8");
+        JSONObject dl = new JSONObject(httpGet(dlUrl));
         String content = dl.optString("content", "");
         if (content == null || content.length() == 0) {
             return null;
@@ -619,17 +620,14 @@ public final class MusicApi {
     }
 
     public static String lyricsLrclib(String str, String str2) throws Exception {
-        StringBuilder sb = new StringBuilder("https://lrclib.net/api/search?track_name=");
         if (str == null) {
             str = "";
         }
-        sb.append(enc(str));
-        sb.append("&artist_name=");
         if (str2 == null) {
             str2 = "";
         }
-        sb.append(enc(str2));
-        JSONArray jSONArray = new JSONArray(httpGet(sb.toString(), null));
+        String url = LinkStore.t("lrclib_search", "?track_name=" + enc(str) + "&artist_name=" + enc(str2));
+        JSONArray jSONArray = new JSONArray(httpGet(url, null));
         for (int i = 0; i < jSONArray.length(); i++) {
             JSONObject optJSONObject = jSONArray.optJSONObject(i);
             if (optJSONObject != null) {
@@ -708,11 +706,8 @@ public final class MusicApi {
         httpURLConnection.setInstanceFollowRedirects(true);
         httpURLConnection.setRequestProperty("User-Agent", UA);
         httpURLConnection.setRequestProperty("Accept", "*/*");
-        if (str2 != null) {
+        if (str2 != null && str2.length() > 0) {
             httpURLConnection.setRequestProperty("Referer", str2);
-        }
-        if (str.contains("music.163.com")) {
-            httpURLConnection.setRequestProperty("Cookie", "appver=1.5.0.75771; os=android");
         }
         return httpURLConnection;
     }
@@ -721,6 +716,9 @@ public final class MusicApi {
         HttpURLConnection open = open(str, str2);
         try {
             int responseCode = open.getResponseCode();
+            if (responseCode == 410) {
+                LinkStore.invalidate();
+            }
             InputStream errorStream = (responseCode < 200 || responseCode >= 400) ? open.getErrorStream() : open.getInputStream();
             if (errorStream != null) {
                 ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
@@ -740,6 +738,10 @@ public final class MusicApi {
         } finally {
             open.disconnect();
         }
+    }
+
+    private static String httpGet(String str) throws IOException {
+        return httpGet(str, null);
     }
 
     private static String httpGet(String str, String str2) throws IOException {

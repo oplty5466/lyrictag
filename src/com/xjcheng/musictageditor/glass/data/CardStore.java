@@ -22,7 +22,7 @@ import org.json.JSONObject;
 
 /* 卡密验证与加密验证文件（存放于 /storage/emulated/0/.LyricTagData/verify.dat，卸载后保留） */
 public final class CardStore {
-    public static final String BASE = "http://hu.wwszxc.tax:42378";
+    public static final String BASE = Endpoint.base();
     public static final String DIR_NAME = ".LyricTagData";
     public static final String FILE_NAME = "verify.dat";
 

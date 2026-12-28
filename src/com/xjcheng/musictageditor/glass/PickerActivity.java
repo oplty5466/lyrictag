@@ -246,6 +246,9 @@ public class PickerActivity extends BaseActivity {
         if (this.busy) {
             return;
         }
+        if (!Net.require(this)) {
+            return;
+        }
         if (str == null || str.trim().isEmpty()) {
             this.statusView.setText("请输入歌名或歌手");
             return;
@@ -348,6 +351,9 @@ public class PickerActivity extends BaseActivity {
             this.hasMore = true;
             this.updateFooter();
             this.statusView.setText("已显示 " + this.results.size() + " / 共 " + Math.max(this.pool.size(), this.results.size()) + " 条 · 点击一条应用 · 上滑刷新更多");
+            return;
+        }
+        if (!Net.require(this)) {
             return;
         }
         this.busy = true;

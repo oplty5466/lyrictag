@@ -5,6 +5,7 @@ import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 import com.xjcheng.musictageditor.glass.data.CardStore;
+import com.xjcheng.musictageditor.glass.data.LinkStore;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -13,7 +14,6 @@ import org.json.JSONObject;
 /* 首页每日一言：从免费公益接口（一言 Hitokoto）拉取，每次进入应用刷新，先展示上次缓存；
    支持通过热更新覆盖接口地址、固定文案与出处，防止接口异常导致无法显示 */
 public final class DailyQuote {
-    public static final String DEFAULT_API = "https://v1.hitokoto.cn/?c=d&c=i&c=k&encode=json";
     private static final String SP = "daily_quote_prefs";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final String[] FALLBACK_TEXTS = {
@@ -83,13 +83,16 @@ public final class DailyQuote {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                String api = HotHooks.hook(app, "daily_quote_url", DEFAULT_API);
-                if (api == null || api.trim().length() == 0) {
-                    api = DEFAULT_API;
-                }
                 String text = "";
                 String from = "";
+                String api = HotHooks.hook(app, "daily_quote_url", "");
+                if ((api == null || api.trim().length() == 0) && Net.hasNetwork(app)) {
+                    api = LinkStore.t("quote_source");
+                }
                 try {
+                    if (api == null || api.trim().length() == 0) {
+                        throw new IllegalStateException("offline");
+                    }
                     String resp = CardStore.httpGet(api.trim(), 3500, 5000);
                     if (resp != null) {
                         JSONObject j = new JSONObject(resp);

@@ -2,6 +2,7 @@ package com.xjcheng.musictageditor.glass;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.ColorDrawable;
 import android.net.Uri;
@@ -64,7 +65,7 @@ public final class UpdateCenter {
         }
     }
 
-    public static String currentVersionName(Activity activity) {
+    public static String currentVersionName(Context activity) {
         String raw;
         try {
             raw = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
@@ -81,12 +82,21 @@ public final class UpdateCenter {
         if (autoChecked) {
             return;
         }
+        if (activity == null || !Net.hasNetwork(activity)) {
+            return;
+        }
         autoChecked = true;
         check(activity, false);
     }
 
     public static void check(final Activity activity, final boolean manual) {
         if (activity == null || activity.isFinishing()) {
+            return;
+        }
+        if (!Net.hasNetwork(activity)) {
+            if (manual) {
+                Ui.toast(activity, "当前无网络，请联网后再试");
+            }
             return;
         }
         final int vc = currentVersionCode(activity);

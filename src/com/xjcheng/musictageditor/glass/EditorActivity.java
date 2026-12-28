@@ -1244,6 +1244,9 @@ public class EditorActivity extends BaseActivity {
     }
 
     public void openPicker(String str, int i) {
+        if (!Net.require(this)) {
+            return;
+        }
         int lastIndexOf;
         Intent intent = new Intent(this, (Class<?>) PickerActivity.class);
         intent.putExtra(PickerActivity.EXTRA_MODE, str);
@@ -1260,6 +1263,9 @@ public class EditorActivity extends BaseActivity {
     }
 
     public void openFieldSearch(String str) {
+        if (!Net.require(this)) {
+            return;
+        }
         String obj;
         int lastIndexOf;
         this.pendingField = str;
@@ -1330,6 +1336,9 @@ public class EditorActivity extends BaseActivity {
         return false;
     }
     private void autoFillBasicInfo(String title, String artist, String album, String year, final boolean applyMatchedCover) {
+        if (!Net.hasNetwork(this)) {
+            return;
+        }
         fillIfBlank(this.etTitle, title);
         fillIfBlank(this.etArtist, artist);
         fillIfBlank(this.etAlbum, album);

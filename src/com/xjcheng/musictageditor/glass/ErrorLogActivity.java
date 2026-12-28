@@ -16,7 +16,6 @@ import android.widget.ListView;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import com.xjcheng.musictageditor.glass.data.ErrorLog;
-import com.xjcheng.musictageditor.glass.data.FeedbackApi;
 import com.xjcheng.musictageditor.glass.ui.Ui;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -46,7 +45,7 @@ public class ErrorLogActivity extends BaseActivity {
         LinearLayout linearLayout = new LinearLayout(this);
         linearLayout.setOrientation(1);
         linearLayout.setPadding(0, Ui.statusBarHeight(this), 0, 0);
-        linearLayout.addView(Ui.navBar(this, "错误日志与反馈", "返回", null, null, null), new LinearLayout.LayoutParams(-1, -2));
+        linearLayout.addView(Ui.navBar(this, "错误日志", "返回", null, null, null), new LinearLayout.LayoutParams(-1, -2));
         ScrollView scrollView = new ScrollView(this);
         scrollView.setVerticalScrollBarEnabled(false);
         LinearLayout linearLayout2 = new LinearLayout(this);
@@ -54,7 +53,7 @@ public class ErrorLogActivity extends BaseActivity {
         linearLayout2.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 4.0f), Ui.dp(this, 16.0f), Ui.dp(this, 12.0f));
         LinearLayout card = Ui.card(this);
         card.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 16.0f), Ui.dp(this, 16.0f), Ui.dp(this, 16.0f));
-        TextView text = Ui.text(this, "记录本机最近 200 条失败操作，仅保存在本机；仅在您主动提交反馈时上传。", 13.5f, false, Theme.label2(this));
+        TextView text = Ui.text(this, "记录本机最近 200 条失败操作，仅保存在本机；只有在「用户反馈」中勾选附带错误日志并提交时才会随反馈上传。", 13.5f, false, Theme.label2(this));
         text.setLineSpacing(Ui.dp(this, 2.0f), 1.2f);
         card.addView(text, new LinearLayout.LayoutParams(-1, -2));
         this.countView = Ui.text(this, "", 13.5f, true, Theme.label(this));
@@ -67,16 +66,6 @@ public class ErrorLogActivity extends BaseActivity {
         card.addView(text2, layoutParams2);
         linearLayout2.addView(card, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView submitBtn = Ui.primaryButton(this, "提交反馈至服务器");
-        submitBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                ErrorLogActivity.this.submitFeedback();
-            }
-        });
-        LinearLayout.LayoutParams submitLp = new LinearLayout.LayoutParams(-1, Ui.dp(this, 46.0f));
-        submitLp.topMargin = Ui.dp(this, 12.0f);
-        linearLayout2.addView(submitBtn, submitLp);
         LinearLayout linearLayout3 = new LinearLayout(this);
         linearLayout3.setOrientation(0);
         LinearLayout.LayoutParams layoutParams3 = new LinearLayout.LayoutParams(-1, -2);
@@ -87,14 +76,6 @@ public class ErrorLogActivity extends BaseActivity {
             @Override
             public void onClick(View view) {
                 ErrorLogActivity.this.copyReport();
-            }
-        });
-        TextView tintButton2 = Ui.tintButton(this, "邮件反馈");
-        tintButton2.setGravity(17);
-        tintButton2.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                ErrorLogActivity.this.sendMail();
             }
         });
         TextView tintButton3 = Ui.tintButton(this, "清空");
@@ -113,12 +94,9 @@ public class ErrorLogActivity extends BaseActivity {
             }
         });
         LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        LinearLayout.LayoutParams layoutParams5 = new LinearLayout.LayoutParams(0, -2, 1.0f);
-        layoutParams5.leftMargin = Ui.dp(this, 8.0f);
         LinearLayout.LayoutParams layoutParams6 = new LinearLayout.LayoutParams(0, -2, 1.0f);
         layoutParams6.leftMargin = Ui.dp(this, 8.0f);
         linearLayout3.addView(tintButton, layoutParams4);
-        linearLayout3.addView(tintButton2, layoutParams5);
         linearLayout3.addView(tintButton3, layoutParams6);
         linearLayout2.addView(linearLayout3, layoutParams3);
         scrollView.addView(linearLayout2, new FrameLayout.LayoutParams(-1, -2));
@@ -159,34 +137,10 @@ public class ErrorLogActivity extends BaseActivity {
     public void copyReport() {
         try {
             ((ClipboardManager) getSystemService("clipboard")).setPrimaryClip(ClipData.newPlainText("歌词标签错误日志", ErrorLog.buildReport(this)));
-            Ui.toast(this, "日志已复制，可粘贴发送至 3193995466@qq.com");
+            Ui.toast(this, "日志已复制，可粘贴到反馈内容中或发送至 3193995466@qq.com");
         } catch (Throwable unused) {
             Ui.toast(this, "复制失败");
         }
-    }
-
-    public void sendMail() {
-        Intent intent = External.buildMailIntent("3193995466@qq.com", "歌词标签 错误日志反馈", ErrorLog.buildReport(this));
-        if (!External.canHandle(this, intent)) {
-            copyReport();
-            Ui.toast(this, "未找到邮件应用，已复制日志，请手动发送至 3193995466@qq.com");
-            return;
-        }
-        External.openMail(this, intent, null);
-    }
-
-    private void submitFeedback() {
-        final String report = ErrorLog.buildReport(this);
-        Ui.toast(this, "正在提交反馈…");
-        FeedbackApi.submit(this, "error", report, "", new FeedbackApi.Callback() {
-            @Override
-            public void onResult(boolean ok, String message) {
-                if (ErrorLogActivity.this.isFinishing()) {
-                    return;
-                }
-                Ui.dialog(ErrorLogActivity.this, ok ? "提交成功" : "提交失败", message, "知道了", (Runnable) null, (String) null).show();
-            }
-        });
     }
 
     private class Adapter extends BaseAdapter {

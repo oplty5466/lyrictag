@@ -160,6 +160,9 @@ public class BatchMatchActivity extends BaseActivity {
     }
 
     public void startMatch() {
+        if (!Net.require(this)) {
+            return;
+        }
         this.running = true;
         this.done = false;
         this.matched = PENDING;

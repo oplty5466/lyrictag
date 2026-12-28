@@ -32,6 +32,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.webkit.CookieManager;
 import com.xjcheng.musictageditor.glass.data.CardStore;
+import com.xjcheng.musictageditor.glass.data.LinkStore;
 import com.xjcheng.musictageditor.glass.ui.Spinner;
 import com.xjcheng.musictageditor.glass.ui.Thumb;
 import com.xjcheng.musictageditor.glass.ui.Ui;
@@ -58,15 +59,8 @@ public class DownloadActivity extends BaseActivity {
     public static final int Q_192 = 1;
     public static final int Q_44 = 2;
     private static final String[] QUALITY_LABELS = {"24bit 96kHz", "24bit 192kHz", "16bit 44kHz"};
-    private static final String API_SEARCH_NETEASE = "https://www.24bit.net/api/player/searchOnlineMusicOne";
-    private static final String API_SEARCH_QQ = "https://www.24bit.net/api/player/searchOnlineMusicTwo";
-    private static final String API_DOWNLOAD = "https://www.24bit.net/api/music/getOnlineDownload";
-    private static final String MUSIC_PAGE = "https://www.24bit.net/music/";
-    private static final String LOGIN_PAGE = "https://www.24bit.net/login";
     private static final String API_PROXY_SEARCH = CardStore.BASE + "/api/music/search";
     private static final String API_PROXY_COVER = CardStore.BASE + "/api/music/cover?url=";
-    private static final String API_NETEASE_SEARCH = "https://music.163.com/api/search/get/web";
-    private static final String API_NETEASE_STREAM = "https://music.163.com/song/media/outer/url?id=";
 
     private EditText input;
     private TextView searchBtn;
@@ -142,6 +136,14 @@ public class DownloadActivity extends BaseActivity {
     protected void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         buildUi();
+        LinkStore.prefetchAsync(new Runnable() {
+            @Override
+            public void run() {
+                if (!DownloadActivity.this.isFinishing()) {
+                    DownloadActivity.this.updateLoginAction();
+                }
+            }
+        });
     }
 
     @Override
@@ -163,7 +165,11 @@ public class DownloadActivity extends BaseActivity {
 
     private static boolean is24LoggedIn() {
         try {
-            String cookie = CookieManager.getInstance().getCookie("https://www.24bit.net/");
+            String origin = LinkStore.webOrigin();
+            if (origin == null || origin.length() == 0) {
+                return false;
+            }
+            String cookie = CookieManager.getInstance().getCookie(origin);
             if (cookie == null) {
                 return false;
             }
@@ -186,7 +192,11 @@ public class DownloadActivity extends BaseActivity {
 
     private static String cookie24() {
         try {
-            String cookie = CookieManager.getInstance().getCookie("https://www.24bit.net/");
+            String origin = LinkStore.webOrigin();
+            if (origin == null || origin.length() == 0) {
+                return null;
+            }
+            String cookie = CookieManager.getInstance().getCookie(origin);
             if (cookie != null && cookie.length() > 0 && cookie.contains("token=")) {
                 return cookie;
             }
@@ -197,7 +207,11 @@ public class DownloadActivity extends BaseActivity {
 
     private static String get24Account() {
         try {
-            String cookie = CookieManager.getInstance().getCookie("https://www.24bit.net/");
+            String origin = LinkStore.webOrigin();
+            if (origin == null || origin.length() == 0) {
+                return "";
+            }
+            String cookie = CookieManager.getInstance().getCookie(origin);
             if (cookie == null) {
                 return "";
             }
@@ -233,8 +247,16 @@ public class DownloadActivity extends BaseActivity {
     }
 
     private void openLogin() {
+        if (!Net.require(this)) {
+            return;
+        }
+        String url = LinkStore.go("login_page", null);
+        if (url == null || url.length() == 0) {
+            Ui.toast(this, "无法获取登录地址，请检查网络后重试");
+            return;
+        }
         Intent intent = new Intent(this, WebViewActivity.class);
-        intent.putExtra(WebViewActivity.EXTRA_URL, LOGIN_PAGE);
+        intent.putExtra(WebViewActivity.EXTRA_URL, url);
         intent.putExtra(WebViewActivity.EXTRA_TITLE, "登录");
         intent.putExtra(WebViewActivity.EXTRA_AUTH_TOGGLE, true);
         startActivity(intent);
@@ -444,6 +466,9 @@ public class DownloadActivity extends BaseActivity {
             Ui.toast(this, "请输入歌曲名或歌手名");
             return;
         }
+        if (!Net.require(this)) {
+            return;
+        }
         stopPreviewInternal();
         final int seq = ++this.searchSeq;
         this.lastKeyword = keyword;
@@ -469,7 +494,7 @@ public class DownloadActivity extends BaseActivity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final List<ResultItem> netease = searchSource(API_SEARCH_NETEASE, "netease", keyword);
+                final List<ResultItem> netease = searchSource("netease", keyword);
                 if (seq != DownloadActivity.this.searchSeq) {
                     return;
                 }
@@ -488,7 +513,7 @@ public class DownloadActivity extends BaseActivity {
         new Thread(new Runnable() {
             @Override
             public void run() {
-                final List<ResultItem> qq = searchSource(API_SEARCH_QQ, "qq", keyword);
+                final List<ResultItem> qq = searchSource("qq", keyword);
                 if (seq != DownloadActivity.this.searchSeq) {
                     return;
                 }
@@ -562,7 +587,7 @@ public class DownloadActivity extends BaseActivity {
         }
     }
 
-    private List<ResultItem> searchSource(String api, String source, String keyword) {
+    private List<ResultItem> searchSource(String source, String keyword) {
         String cacheKey = source + "|" + keyword;
         List<ResultItem> cached = this.cache.get(cacheKey);
         if (cached != null) {
@@ -570,7 +595,7 @@ public class DownloadActivity extends BaseActivity {
         }
         List<ResultItem> list = fetchFromProxy(source, keyword);
         if (list == null) {
-            list = fetchDirect(api, source, keyword);
+            list = fetchDirect(source, keyword);
         }
         if (list != null) {
             this.cache.put(cacheKey, list);
@@ -595,8 +620,12 @@ public class DownloadActivity extends BaseActivity {
         }
     }
 
-    private List<ResultItem> fetchDirect(String api, String source, String keyword) {
+    private List<ResultItem> fetchDirect(String source, String keyword) {
         try {
+            String api = LinkStore.t("qq".equals(source) ? "music_search_qq" : "music_search_netease");
+            if (api == null || api.length() == 0) {
+                return null;
+            }
             JSONObject body = new JSONObject();
             body.put("keyword", keyword);
             body.put("page", 1);
@@ -739,9 +768,17 @@ public class DownloadActivity extends BaseActivity {
         card.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
             public boolean onLongClick(View view) {
+                if (!Net.require(DownloadActivity.this)) {
+                    return true;
+                }
                 int q = item.qualities()[0];
                 String qtype = item.pageType(q);
-                openWeb(MUSIC_PAGE + qtype + "/" + item.id, item.name);
+                String go = LinkStore.go("music_page", qtype + "/" + item.id);
+                if (go.length() == 0) {
+                    Ui.toast(DownloadActivity.this, "无法获取页面地址，请检查网络后重试");
+                    return true;
+                }
+                openWeb(go, item.name);
                 return true;
             }
         });
@@ -839,6 +876,9 @@ public class DownloadActivity extends BaseActivity {
         if (previewLoading && PlayingHolder.isLoading(key)) {
             return;
         }
+        if (!Net.require(this)) {
+            return;
+        }
         stopPreviewInternal();
         final int seq = this.searchSeq;
         previewLoading = true;
@@ -847,13 +887,15 @@ public class DownloadActivity extends BaseActivity {
         btn.setText("加载中…");
         final int q = item.qualities()[0];
         final String type = item.pageType(q);
-        final String pageUrl = MUSIC_PAGE + type + "/" + item.id;
+        final String pageKey = type + "/" + item.id;
+        final String goPage = LinkStore.go("music_page", pageKey);
         new Thread(new Runnable() {
             @Override
             public void run() {
+                String pageUrl = LinkStore.t("music_page", pageKey);
                 String url = resolveOfficialPreview(item);
                 if (url.length() == 0) {
-                    String html = httpGet(pageUrl);
+                    String html = pageUrl.length() == 0 ? null : httpGet(pageUrl);
                     if (html == null || (!isVerifyPage(html) && extractItemMusic(html) == null)) {
                         String retry = httpGet(pageUrl);
                         if (retry != null && (html == null || isVerifyPage(retry) || extractItemMusic(retry) != null)) {
@@ -868,7 +910,7 @@ public class DownloadActivity extends BaseActivity {
                     ui.post(new Runnable() {
                         @Override
                         public void run() {
-                            finishPreviewLoad(key, seq, btn, finalUrl0, verify, networkFail, pageUrl);
+                            finishPreviewLoad(key, seq, btn, finalUrl0, verify, networkFail, goPage.length() > 0 ? goPage : pageUrl);
                         }
                     });
                     return;
@@ -877,7 +919,7 @@ public class DownloadActivity extends BaseActivity {
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
-                        finishPreviewLoad(key, seq, btn, finalUrl, false, false, pageUrl);
+                        finishPreviewLoad(key, seq, btn, finalUrl, false, false, goPage.length() > 0 ? goPage : pageUrl);
                     }
                 });
             }
@@ -920,8 +962,11 @@ public class DownloadActivity extends BaseActivity {
     private String resolveOfficialPreview(ResultItem item) {
         try {
             String kw = (item.name + " " + (item.player == null ? "" : item.player)).trim();
-            String searchUrl = API_NETEASE_SEARCH + "?s=" + Uri.encode(kw) + "&type=1&limit=8&offset=0";
-            String resp = httpGet(searchUrl, 3500, 5000, "https://music.163.com/");
+            String searchUrl = LinkStore.t("netease_search", "?s=" + Uri.encode(kw) + "&type=1&limit=8&offset=0");
+            if (searchUrl.length() == 0) {
+                return "";
+            }
+            String resp = httpGet(searchUrl, 3500, 5000, null);
             if (resp == null || resp.length() == 0) {
                 return "";
             }
@@ -977,7 +1022,11 @@ public class DownloadActivity extends BaseActivity {
             if (bestId <= 0) {
                 return "";
             }
-            return resolveAudioUrl(API_NETEASE_STREAM + bestId + ".mp3");
+            String streamUrl = LinkStore.go("netease_stream", bestId + ".mp3");
+            if (streamUrl.length() == 0) {
+                return "";
+            }
+            return resolveAudioUrl(streamUrl);
         } catch (Throwable unused) {
             return "";
         }
@@ -1102,6 +1151,9 @@ public class DownloadActivity extends BaseActivity {
     /* ===================== 下载 ===================== */
 
     private void startDownload(final ResultItem item, final int quality) {
+        if (!Net.require(this)) {
+            return;
+        }
         if (this.downloading) {
             Ui.toast(this, "当前有下载任务正在进行，请稍候");
             return;
@@ -1112,7 +1164,8 @@ public class DownloadActivity extends BaseActivity {
             Ui.toast(this, "该音源不支持所选音质");
             return;
         }
-        final String pageUrl = MUSIC_PAGE + type + "/" + item.id;
+        final String pageKey = type + "/" + item.id;
+        final String pageGo = LinkStore.go("music_page", pageKey);
         this.downloading = true;
         showPanel("正在获取：" + item.name + " · " + QUALITY_LABELS[quality], 0);
         new Thread(new Runnable() {
@@ -1120,8 +1173,9 @@ public class DownloadActivity extends BaseActivity {
             public void run() {
                 String failMsg = null;
                 String needVerify = null;
+                String pageUrl = LinkStore.t("music_page", pageKey);
                 try {
-                    String html = httpGet(pageUrl);
+                    String html = pageUrl.length() == 0 ? null : httpGet(pageUrl);
                     if (html != null && !isVerifyPage(html) && extractItemMusic(html) == null) {
                         String retry = httpGet(pageUrl);
                         if (retry != null && (isVerifyPage(retry) || extractItemMusic(retry) != null)) {
@@ -1152,7 +1206,8 @@ public class DownloadActivity extends BaseActivity {
                                 body.put("name", name);
                                 body.put("player", player);
                                 body.put("album", album);
-                                String resp = httpPost(API_DOWNLOAD, body.toString());
+                                String downloadApi = LinkStore.t("music_download_api");
+                                String resp = downloadApi.length() == 0 ? null : httpPost(downloadApi, body.toString());
                                 String checkMsg = null;
                                 if (resp != null) {
                                     try {
@@ -1180,7 +1235,7 @@ public class DownloadActivity extends BaseActivity {
                 }
                 final String finalFail = failMsg;
                 final String finalVerify = needVerify;
-                final String finalPage = pageUrl;
+                final String finalPage = pageGo.length() > 0 ? pageGo : pageUrl;
                 ui.post(new Runnable() {
                     @Override
                     public void run() {
@@ -1232,10 +1287,17 @@ public class DownloadActivity extends BaseActivity {
             conn.setReadTimeout(25000);
             conn.setInstanceFollowRedirects(true);
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile Safari/537.36");
-            conn.setRequestProperty("Referer", "https://www.24bit.net/");
+            String origin = LinkStore.webOrigin();
+            if (origin.length() > 0) {
+                conn.setRequestProperty("Referer", origin);
+            }
             String fileCookie = cookieFor(url);
             if (fileCookie != null) {
-                conn.setRequestProperty("Cookie", fileCookie);
+                if (url.startsWith(CardStore.BASE)) {
+                    conn.setRequestProperty("X-LT-Cookie", fileCookie);
+                } else {
+                    conn.setRequestProperty("Cookie", fileCookie);
+                }
             }
             int code = conn.getResponseCode();
             if (code != 200) {
@@ -1401,7 +1463,7 @@ public class DownloadActivity extends BaseActivity {
         if (url == null) {
             return null;
         }
-        if (url.startsWith("https://www.24bit.net/") || url.startsWith("http://www.24bit.net/") || url.startsWith("https://24bit.net/") || url.startsWith("http://24bit.net/")) {
+        if (url.startsWith(CardStore.BASE) || LinkStore.isWebHost(url)) {
             return cookie24();
         }
         return null;
@@ -1422,12 +1484,20 @@ public class DownloadActivity extends BaseActivity {
             conn.setRequestProperty("Accept-Language", "zh-CN,zh;q=0.9");
             String getCookie = cookieFor(url);
             if (getCookie != null) {
-                conn.setRequestProperty("Cookie", getCookie);
+                if (url.startsWith(CardStore.BASE)) {
+                    conn.setRequestProperty("X-LT-Cookie", getCookie);
+                } else {
+                    conn.setRequestProperty("Cookie", getCookie);
+                }
             }
             if (referer != null) {
                 conn.setRequestProperty("Referer", referer);
             }
-            if (conn.getResponseCode() != 200) {
+            int httpCode = conn.getResponseCode();
+            if (httpCode == 410) {
+                LinkStore.invalidate();
+            }
+            if (httpCode != 200) {
                 return null;
             }
             InputStream in = conn.getInputStream();
@@ -1458,18 +1528,24 @@ public class DownloadActivity extends BaseActivity {
             conn.setRequestMethod("POST");
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            conn.setRequestProperty("Origin", "https://www.24bit.net");
-            conn.setRequestProperty("Referer", "https://www.24bit.net/");
             conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 13) Chrome/120 Mobile Safari/537.36");
             String postCookie = cookieFor(url);
             if (postCookie != null) {
-                conn.setRequestProperty("Cookie", postCookie);
+                if (url.startsWith(CardStore.BASE)) {
+                    conn.setRequestProperty("X-LT-Cookie", postCookie);
+                } else {
+                    conn.setRequestProperty("Cookie", postCookie);
+                }
             }
             OutputStream out = conn.getOutputStream();
             out.write(payload);
             out.flush();
             out.close();
-            if (conn.getResponseCode() != 200) {
+            int postCode = conn.getResponseCode();
+            if (postCode == 410) {
+                LinkStore.invalidate();
+            }
+            if (postCode != 200) {
                 return null;
             }
             InputStream in = conn.getInputStream();

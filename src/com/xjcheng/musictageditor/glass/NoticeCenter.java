@@ -3,13 +3,10 @@ package com.xjcheng.musictageditor.glass;
 import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.drawable.ColorDrawable;
-import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -23,28 +20,37 @@ import java.util.Date;
 import java.util.Locale;
 import org.json.JSONObject;
 
-/* 多功能弹窗：公告 / 卡密验证（由服务端 /api/notice 下发配置） */
+/* 启动公告：有网时拉取公告，无网时提示离线模式；不做卡密与环境强校验。 */
 public final class NoticeCenter {
     private static final String NOTICE_URL = CardStore.BASE + "/api/notice?app=lyrictag&v=6.2.15Beta";
-    private static boolean busy = false;
-    private static volatile boolean cardGateActive = false;
+    private static boolean launched = false;
 
     private NoticeCenter() {
     }
 
     public static void maybeShow(final Activity activity, final Runnable onContinue) {
-        if (busy) {
+        if (activity == null) {
             if (onContinue != null) {
                 onContinue.run();
             }
             return;
         }
-        busy = true;
+        if (launched) {
+            if (onContinue != null) {
+                onContinue.run();
+            }
+            return;
+        }
+        launched = true;
+        if (!Net.hasNetwork(activity)) {
+            showOfflineDialog(activity, onContinue);
+            return;
+        }
         new Thread(new Runnable() {
             @Override
             public void run() {
                 final JSONObject cfg;
-                String resp = CardStore.httpGet(NOTICE_URL, 3000, 4000);
+                String resp = CardStore.httpGet(NOTICE_URL, 3500, 5000);
                 JSONObject parsed = null;
                 try {
                     if (resp != null) {
@@ -57,12 +63,14 @@ public final class NoticeCenter {
                 }
                 cfg = parsed;
                 if (activity.isFinishing()) {
-                    busy = false;
                     return;
                 }
                 activity.runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        if (activity.isFinishing()) {
+                            return;
+                        }
                         NoticeCenter.handle(activity, cfg, onContinue);
                     }
                 });
@@ -70,90 +78,24 @@ public final class NoticeCenter {
         }, "mtg-notice").start();
     }
 
-    public static boolean isCardGateActive() {
-        return cardGateActive;
-    }
-
-    public static void clearCardGate() {
-        cardGateActive = false;
-    }
-
     private static void handle(final Activity activity, JSONObject cfg, final Runnable onContinue) {
         if (cfg == null) {
-            busy = false;
-            showServerBlock(activity, onContinue);
+            // 有网络但公告服务暂时不可用时直接放行，不阻断本地功能
+            continueFlow(onContinue);
             return;
         }
-        if (!cfg.optBoolean("enabled", true)) {
-            busy = false;
-            cardGateActive = false;
+        if (!cfg.optBoolean("enabled", false)) {
             continueFlow(onContinue);
             return;
         }
         String mode = cfg.optString("mode", "notice");
-        if ("off".equals(mode)) {
-            busy = false;
-            cardGateActive = false;
+        if (!"notice".equals(mode)) {
+            // 旧配置里的 card 模式不再做强校验
             continueFlow(onContinue);
-            return;
-        }
-        if ("card".equals(mode)) {
-            cardGateActive = true;
-            final JSONObject cardCfg = cfg.optJSONObject("card");
-            final String device = CardStore.deviceId(activity);
-            new Thread(new Runnable() {
-                @Override
-                public void run() {
-                    CardStore.Result check = CardStore.hasSaved(activity) ? CardStore.checkSaved(activity, device) : null;
-                    if (check != null && "disabled".equals(check.code)) {
-                        final boolean lifted = true;
-                        activity.runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                cardGateActive = false;
-                                busy = false;
-                                continueFlow(onContinue);
-                            }
-                        });
-                        return;
-                    }
-                    if (check == null || !check.ok) {
-                        String cached = CardStore.savedCode(activity);
-                        if (cached != null && cached.length() > 0) {
-                            CardStore.Result again = CardStore.verifyAndSave(activity, cached, device);
-                            if (again != null && (again.ok || "disabled".equals(again.code))) {
-                                check = again;
-                            }
-                        }
-                    }
-                    final CardStore.Result saved = check;
-                    activity.runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            if (saved != null && "disabled".equals(saved.code)) {
-                                cardGateActive = false;
-                                busy = false;
-                                continueFlow(onContinue);
-                            } else if (saved != null && saved.ok) {
-                                cardGateActive = true;
-                                busy = false;
-                                continueFlow(onContinue);
-                            } else if (saved != null && saved.networkError) {
-                                cardGateActive = true;
-                                busy = false;
-                                showServerBlock(activity, onContinue);
-                            } else {
-                                showCardDialog(activity, cardCfg, device, onContinue);
-                            }
-                        }
-                    });
-                }
-            }, "mtg-card-check").start();
             return;
         }
         JSONObject notice = cfg.optJSONObject("notice");
         if (notice == null) {
-            busy = false;
             continueFlow(onContinue);
             return;
         }
@@ -163,13 +105,11 @@ public final class NoticeCenter {
         String frequency = notice.optString("frequency", "once");
         boolean allowNoRemind = notice.optBoolean("allowNoRemind", true);
         if (title.length() == 0 && body.length() == 0) {
-            busy = false;
             continueFlow(onContinue);
             return;
         }
         String noRemindId = Prefs.noticeNoRemindId(activity);
         if (id.length() > 0 && id.equals(noRemindId)) {
-            busy = false;
             continueFlow(onContinue);
             return;
         }
@@ -187,7 +127,6 @@ public final class NoticeCenter {
             show = shownId.length() == 0;
         }
         if (!show) {
-            busy = false;
             continueFlow(onContinue);
             return;
         }
@@ -197,6 +136,27 @@ public final class NoticeCenter {
     private static void continueFlow(Runnable onContinue) {
         if (onContinue != null) {
             onContinue.run();
+        }
+    }
+
+    private static void showOfflineDialog(final Activity activity, final Runnable onContinue) {
+        if (activity == null || activity.isFinishing()) {
+            return;
+        }
+        try {
+            Dialog d = Ui.dialog(activity, "离线模式",
+                    "当前没有网络连接，已进入离线模式。\n\n本地扫描、标签编辑、歌词与封面读取等本地功能可正常使用；在线搜索、音乐下载、登录注册、检查更新与提交反馈等功能暂不可用。",
+                    "确定", new Runnable() {
+                        @Override
+                        public void run() {
+                            continueFlow(onContinue);
+                        }
+                    }, null);
+            d.setCancelable(false);
+            d.setCanceledOnTouchOutside(false);
+            d.show();
+        } catch (Throwable ignored) {
+            continueFlow(onContinue);
         }
     }
 
@@ -306,191 +266,10 @@ public final class NoticeCenter {
                     Prefs.setNoticeNoRemindId(activity, id);
                 }
                 dialog.dismiss();
-                busy = false;
                 continueFlow(onContinue);
             }
         });
         card.addView(confirm, clp);
-
-        outer.addView(card, new FrameLayout.LayoutParams(-1, -2, 17));
-        dialog.setContentView(outer);
-        Window w = dialog.getWindow();
-        if (w != null) {
-            w.setLayout(-1, -2);
-        }
-        dialog.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
-            @Override
-            public void onDismiss(android.content.DialogInterface dialogInterface) {
-                busy = false;
-            }
-        });
-        dialog.show();
-    }
-
-    private static void showServerBlock(final Activity activity, final Runnable onContinue) {
-        if (activity == null || activity.isFinishing()) {
-            return;
-        }
-        try {
-            android.app.Dialog d = Ui.dialog(activity, "无法连接验证服务器",
-                    "请检查网络后重试。",
-                    "重试", new Runnable() {
-                        @Override
-                        public void run() {
-                            maybeShow(activity, onContinue);
-                        }
-                    }, null);
-            d.setCancelable(false);
-            d.setCanceledOnTouchOutside(false);
-            android.view.Window w = d.getWindow();
-            if (w != null) {
-                w.setDimAmount(0.85f);
-            }
-            d.show();
-        } catch (Throwable ignored) {
-            activity.finishAffinity();
-        }
-    }
-
-    private static void showCardDialog(final Activity activity, JSONObject cardCfg, final String device, final Runnable onContinue) {
-        JSONObject cfg = cardCfg == null ? new JSONObject() : cardCfg;
-        String title = cfg.optString("title", "卡密验证");
-        if (title.length() == 0) {
-            title = "卡密验证";
-        }
-        String desc = cfg.optString("desc", "本软件当前为卡密验证模式，请输入有效卡密后继续使用。");
-        final String buyUrl = cfg.optString("buyUrl", "");
-        String buyLabel = cfg.optString("buyLabel", "购买卡密");
-        String buyTip = cfg.optString("buyTip", "");
-
-        final Dialog dialog = baseDialog(activity, 0.6f);
-        dialog.setCancelable(false);
-        dialog.setCanceledOnTouchOutside(false);
-
-        FrameLayout outer = new FrameLayout(activity);
-        outer.setPadding(Ui.dp(activity, 22.0f), 0, Ui.dp(activity, 22.0f), 0);
-
-        LinearLayout card = new LinearLayout(activity);
-        card.setOrientation(1);
-        card.setBackground(new GlassDrawable(activity, Ui.dp(activity, 20.0f)));
-        card.setElevation(Ui.dp(activity, 12.0f));
-        int pad = Ui.dp(activity, 20.0f);
-        card.setPadding(pad, Ui.dp(activity, 22.0f), pad, Ui.dp(activity, 18.0f));
-
-        TextView tag = Ui.text(activity, "卡密验证", 12.5f, true, Theme.accent(activity));
-        card.addView(tag);
-
-        TextView titleView = Ui.text(activity, title, 19.5f, true, Theme.label(activity));
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
-        tlp.topMargin = Ui.dp(activity, 6.0f);
-        card.addView(titleView, tlp);
-
-        TextView descView = Ui.text(activity, desc, 14.5f, false, Theme.label2(activity));
-        descView.setLineSpacing(Ui.dp(activity, 3.0f), 1.35f);
-        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, -2);
-        dlp.topMargin = Ui.dp(activity, 10.0f);
-        card.addView(descView, dlp);
-
-        final EditText input = Ui.fillEdit(activity, "请输入卡密（例如 LT-XXXX-XXXX-XXXX）");
-        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
-        input.setTextSize(2, 16.0f);
-        String prefill = CardStore.savedCode(activity);
-        if (prefill != null && prefill.length() > 0) {
-            input.setText(prefill);
-            input.setSelection(input.getText().length());
-        }
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-1, Ui.dp(activity, 48.0f));
-        ilp.topMargin = Ui.dp(activity, 16.0f);
-        card.addView(input, ilp);
-
-        final TextView errorView = Ui.text(activity, "", 13.5f, false, Theme.destructive(activity));
-        errorView.setVisibility(8);
-        LinearLayout.LayoutParams elp = new LinearLayout.LayoutParams(-1, -2);
-        elp.topMargin = Ui.dp(activity, 8.0f);
-        card.addView(errorView, elp);
-
-        final TextView submit = Ui.primaryButton(activity, "提交验证");
-        submit.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, Ui.dp(activity, 46.0f));
-        slp.topMargin = Ui.dp(activity, 16.0f);
-        card.addView(submit, slp);
-
-        if (buyUrl != null && (buyUrl.startsWith("http://") || buyUrl.startsWith("https://"))) {
-            final TextView buy = Ui.tintButton(activity, buyLabel);
-            buy.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, Ui.dp(activity, 44.0f));
-            blp.topMargin = Ui.dp(activity, 10.0f);
-            buy.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    External.openUrlDirect(activity, buyUrl);
-                }
-            });
-            card.addView(buy, blp);
-        }
-        if (buyTip.length() > 0) {
-            TextView tip = Ui.text(activity, buyTip, 13.0f, false, Theme.label3(activity));
-            tip.setLineSpacing(Ui.dp(activity, 2.0f), 1.25f);
-            LinearLayout.LayoutParams tlp2 = new LinearLayout.LayoutParams(-1, -2);
-            tlp2.topMargin = Ui.dp(activity, 10.0f);
-            card.addView(tip, tlp2);
-        }
-
-        submit.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                final String code = input.getText().toString().trim().toUpperCase(Locale.ROOT);
-                if (code.length() < 4) {
-                    errorView.setText("请输入完整的卡密");
-                    errorView.setVisibility(0);
-                    return;
-                }
-                InputMethodManager imm = (InputMethodManager) activity.getSystemService(Activity.INPUT_METHOD_SERVICE);
-                if (imm != null) {
-                    imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
-                }
-                errorView.setVisibility(8);
-                submit.setEnabled(false);
-                submit.setText("正在验证…");
-                submit.animate().alpha(0.7f).setDuration(120L).start();
-                new Thread(new Runnable() {
-                    @Override
-                    public void run() {
-                        final CardStore.Result r = CardStore.verifyAndSave(activity, code, device);
-                        activity.runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                if (activity.isFinishing()) {
-                                    return;
-                                }
-                                submit.setEnabled(true);
-                                submit.setText("提交验证");
-                                submit.animate().alpha(1.0f).setDuration(120L).start();
-                                if ("disabled".equals(r.code)) {
-                                    dialog.dismiss();
-                                    cardGateActive = false;
-                                    busy = false;
-                                    continueFlow(onContinue);
-                                } else if (r.ok) {
-                                    cardGateActive = true;
-                                    String msg = "验证成功";
-                                    if (r.expireText.length() > 0) {
-                                        msg = "验证成功，有效期至 " + r.expireText;
-                                    }
-                                    Ui.toast(activity, msg);
-                                    dialog.dismiss();
-                                    busy = false;
-                                    continueFlow(onContinue);
-                                } else {
-                                    errorView.setText(r.message);
-                                    errorView.setVisibility(0);
-                                }
-                            }
-                        });
-                    }
-                }, "mtg-card-verify").start();
-            }
-        });
 
         outer.addView(card, new FrameLayout.LayoutParams(-1, -2, 17));
         dialog.setContentView(outer);

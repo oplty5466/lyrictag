@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import com.xjcheng.musictageditor.glass.data.LinkStore;
 import com.xjcheng.musictageditor.glass.ui.Ui;
 
 /* 应用内网页：用于 24bit 音乐库页面与人工验证 */
@@ -23,12 +24,10 @@ public class WebViewActivity extends BaseActivity {
     public static final String EXTRA_URL = "url";
     public static final String EXTRA_TITLE = "title";
     public static final String EXTRA_AUTH_TOGGLE = "auth_toggle";
-    private static final String AUTH_LOGIN = "https://www.24bit.net/login";
-    private static final String AUTH_REGISTER = "https://www.24bit.net/register";
 
     private WebView webView;
     private ProgressBar progressBar;
-    private static final String HIDE_HOME_JS = "(function(){try{var as=document.querySelectorAll('a');for(var i=0;i<as.length;i++){var a=as[i];var t=(a.textContent||'').replace(/\\s+/g,'');var h=a.getAttribute('href')||'';if(t.indexOf('回首页')>=0||t.indexOf('返回首页')>=0){a.style.display='none';}if(h==='/'||h==='/index'||h==='https://www.24bit.net/'||h.indexOf('https://www.24bit.net/?')===0){a.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();},true);}}}catch(e){}})();";
+    private static final String HIDE_HOME_JS = "(function(){try{var o=location.origin;var as=document.querySelectorAll('a');for(var i=0;i<as.length;i++){var a=as[i];var t=(a.textContent||'').replace(/\\s+/g,'');var h=a.getAttribute('href')||'';if(t.indexOf('回首页')>=0||t.indexOf('返回首页')>=0){a.style.display='none';}if(h==='/'||h==='/index'||h===o+'/'||h.indexOf(o+'/?')===0){a.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();},true);}}}catch(e){}})();";
     private TextView authAction;
     private boolean authToggle;
     private boolean sawAuthPage;
@@ -40,6 +39,9 @@ public class WebViewActivity extends BaseActivity {
         String url = getIntent() != null ? getIntent().getStringExtra(EXTRA_URL) : null;
         String title = getIntent() != null ? getIntent().getStringExtra(EXTRA_TITLE) : null;
         this.authToggle = getIntent() != null && getIntent().getBooleanExtra(EXTRA_AUTH_TOGGLE, false);
+        if (LinkStore.webOrigin().length() == 0) {
+            LinkStore.prefetchAsync(null);
+        }
 
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Theme.bg(this));
@@ -53,12 +55,16 @@ public class WebViewActivity extends BaseActivity {
                 if (WebViewActivity.this.webView == null) {
                     return;
                 }
-                String cur = WebViewActivity.this.webView.getUrl();
-                if (cur != null && cur.contains("/register")) {
-                    WebViewActivity.this.webView.loadUrl(AUTH_LOGIN);
-                } else {
-                    WebViewActivity.this.webView.loadUrl(AUTH_REGISTER);
+                if (!Net.require(WebViewActivity.this)) {
+                    return;
                 }
+                String cur = WebViewActivity.this.webView.getUrl();
+                String next = (cur != null && cur.contains("/register")) ? LinkStore.go("login_page", null) : LinkStore.go("register_page", null);
+                if (next == null || next.length() == 0) {
+                    Ui.toast(WebViewActivity.this, "无法获取页面地址，请检查网络后重试");
+                    return;
+                }
+                WebViewActivity.this.webView.loadUrl(next);
             }
         });
         if (this.authToggle) {
@@ -182,7 +188,11 @@ public class WebViewActivity extends BaseActivity {
 
     private static boolean isLoggedIn24() {
         try {
-            String cookie = CookieManager.getInstance().getCookie("https://www.24bit.net/");
+            String origin = LinkStore.webOrigin();
+            if (origin == null || origin.length() == 0) {
+                return false;
+            }
+            String cookie = CookieManager.getInstance().getCookie(origin);
             if (cookie == null) {
                 return false;
             }
