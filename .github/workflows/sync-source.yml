@@ -1,0 +1,33 @@
+name: Sync source snapshot
+
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Sync source tree
+        run: |
+          set -e
+          curl -fL --retry 3 --max-time 180 -o /tmp/source.zip 'https://aka.doubaocdn.com/s/rmI2Xi5UHd'
+          echo '1790644cebeb29f08574463460a26d3f  /tmp/source.zip' | md5sum -c -
+          find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+          unzip -q /tmp/source.zip -d .
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m 'chore: update v6.2.15Beta source tree'
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
