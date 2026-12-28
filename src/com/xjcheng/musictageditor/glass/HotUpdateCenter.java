@@ -1,8 +1,16 @@
 package com.xjcheng.musictageditor.glass;
 
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import com.xjcheng.musictageditor.glass.data.CardStore;
@@ -15,14 +23,16 @@ import java.net.URL;
 import java.security.MessageDigest;
 import org.json.JSONObject;
 
-/* 代码热更新：启动后后台静默检查与下载，不展示进度条和重启弹窗；
-   补丁在下次启动自动加载，应用退到后台时如果已有待生效补丁则静默结束进程。 */
+/* 代码更新：启动后后台静默检查，使用系统 DownloadManager 下载补丁（系统通知栏展示下载状态，应用内不弹任何提示）。
+   下载完成后校验大小与 MD5，下次启动自动加载；应用退到后台时如已有待生效补丁则静默结束进程。 */
 public final class HotUpdateCenter {
     private static final String CHECK_URL = CardStore.BASE + "/api/hotfix?app=lyrictag&ver=";
     private static final String SP = "hotfix_prefs";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final Object DL_LOCK = new Object();
     private static boolean autoChecked = false;
     private static boolean busy = false;
+    private static boolean receiverRegistered = false;
 
     public static class Info {
         public boolean hasUpdate;
@@ -40,14 +50,36 @@ public final class HotUpdateCenter {
     private HotUpdateCenter() {
     }
 
+    private static final BroadcastReceiver DOWNLOAD_RECEIVER = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            try {
+                if (context == null || intent == null || !DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(intent.getAction())) {
+                    return;
+                }
+                long id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1L);
+                final Context app = context.getApplicationContext();
+                SharedPreferences sp = app.getSharedPreferences(SP, 0);
+                if (id > 0L && id == sp.getLong("dl_id", -1L)) {
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            resumePendingDownload(app);
+                        }
+                    }, "mtg-hotfix-verify").start();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    };
+
     public static void checkOnLaunch(final Activity activity) {
         if (autoChecked || activity == null || activity.isFinishing()) {
             return;
         }
-        if (!Net.hasNetwork(activity)) {
-            return;
-        }
         autoChecked = true;
+        final Context app = activity.getApplicationContext();
+        registerDownloadReceiver(app);
         MAIN.postDelayed(new Runnable() {
             @Override
             public void run() {
@@ -55,6 +87,12 @@ public final class HotUpdateCenter {
                     return;
                 }
                 if (!Net.hasNetwork(activity)) {
+                    new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            resumePendingDownload(app);
+                        }
+                    }, "mtg-hotfix-resume").start();
                     return;
                 }
                 check(activity);
@@ -68,6 +106,7 @@ public final class HotUpdateCenter {
         new Thread(new Runnable() {
             @Override
             public void run() {
+                resumePendingDownload(app);
                 final String resp = CardStore.httpGet(CHECK_URL + applied, 4000, 5000);
                 final Info info = parse(resp, applied);
                 boolean localOk = false;
@@ -125,7 +164,242 @@ public final class HotUpdateCenter {
         }
     }
 
+    private static void registerDownloadReceiver(Context app) {
+        if (app == null || receiverRegistered) {
+            return;
+        }
+        try {
+            IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+            if (Build.VERSION.SDK_INT >= 33) {
+                app.registerReceiver(DOWNLOAD_RECEIVER, filter, Context.RECEIVER_EXPORTED);
+            } else {
+                app.registerReceiver(DOWNLOAD_RECEIVER, filter);
+            }
+            receiverRegistered = true;
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void startDownload(final Context app, final Info info) {
+        if (busy) {
+            return;
+        }
+        busy = true;
+        boolean fallback = false;
+        try {
+            SharedPreferences sp = app.getSharedPreferences(SP, 0);
+            long oldId = sp.getLong("dl_id", -1L);
+            if (oldId > 0L) {
+                int st = downloadStatus(app, oldId);
+                if (st == DownloadManager.STATUS_RUNNING || st == DownloadManager.STATUS_PENDING || st == DownloadManager.STATUS_PAUSED) {
+                    registerDownloadReceiver(app);
+                    return;
+                }
+                if (st == DownloadManager.STATUS_SUCCESSFUL) {
+                    resumePendingDownload(app);
+                    if (sp.getBoolean("pending_restart", false)) {
+                        return;
+                    }
+                }
+                clearDownloadRecord(app, oldId, true);
+            }
+            DownloadManager dm = (DownloadManager) app.getSystemService(Context.DOWNLOAD_SERVICE);
+            if (dm == null) {
+                fallback = true;
+                return;
+            }
+            String md5Part = info.md5.length() >= 8 ? info.md5.substring(0, 8) : "patch";
+            String fileName = "lyrictag-hotfix-" + info.version + "-" + md5Part + ".dex";
+            DownloadManager.Request req = new DownloadManager.Request(Uri.parse(info.url));
+            req.setTitle("歌词标签更新");
+            req.setDescription("正在下载更新文件" + (info.versionName.length() > 0 ? " " + info.versionName : ""));
+            req.setMimeType("application/octet-stream");
+            req.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            req.setDestinationInExternalFilesDir(app, Environment.DIRECTORY_DOWNLOADS, fileName);
+            req.setAllowedOverMetered(true);
+            req.setAllowedOverRoaming(false);
+            long id = dm.enqueue(req);
+            sp.edit()
+                    .putLong("dl_id", id)
+                    .putInt("dl_version", info.version)
+                    .putString("dl_name", info.versionName)
+                    .putString("dl_note", info.note)
+                    .putString("dl_md5", info.md5)
+                    .putLong("dl_size", info.size)
+                    .putString("dl_app_name", info.appName == null ? "" : info.appName)
+                    .putString("dl_icon_variant", info.iconVariant == null ? "" : info.iconVariant)
+                    .putString("dl_app_version", info.appVersion == null ? "" : info.appVersion)
+                    .putString("dl_file", fileName)
+                    .apply();
+            registerDownloadReceiver(app);
+        } catch (Throwable ignored) {
+            fallback = true;
+        } finally {
+            busy = false;
+        }
+        if (fallback) {
+            startLegacyDownload(app, info);
+        }
+    }
+
+    private static int downloadStatus(Context app, long id) {
+        DownloadManager dm = (DownloadManager) app.getSystemService(Context.DOWNLOAD_SERVICE);
+        if (dm == null || id <= 0L) {
+            return -1;
+        }
+        Cursor c = null;
+        try {
+            c = dm.query(new DownloadManager.Query().setFilterById(id));
+            if (c != null && c.moveToFirst()) {
+                int idx = c.getColumnIndex(DownloadManager.COLUMN_STATUS);
+                if (idx >= 0) {
+                    return c.getInt(idx);
+                }
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (c != null) {
+                try {
+                    c.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return -1;
+    }
+
+    private static void resumePendingDownload(Context app) {
+        if (app == null) {
+            return;
+        }
+        synchronized (DL_LOCK) {
+            try {
+                SharedPreferences sp = app.getSharedPreferences(SP, 0);
+                long id = sp.getLong("dl_id", -1L);
+                if (id <= 0L) {
+                    return;
+                }
+                int st = downloadStatus(app, id);
+                if (st == -1 || st == DownloadManager.STATUS_FAILED) {
+                    clearDownloadRecord(app, id, true);
+                    return;
+                }
+                if (st != DownloadManager.STATUS_SUCCESSFUL) {
+                    return;
+                }
+                String md5 = sp.getString("dl_md5", "");
+                int version = sp.getInt("dl_version", 0);
+                long size = sp.getLong("dl_size", 0L);
+                String fileName = sp.getString("dl_file", "");
+                File src = null;
+                try {
+                    File dir = app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (dir != null && fileName.length() > 0) {
+                        src = new File(dir, fileName);
+                    }
+                } catch (Throwable ignored) {
+                }
+                if (src == null || !src.isFile() || src.length() <= 0L) {
+                    clearDownloadRecord(app, id, true);
+                    return;
+                }
+                if (size > 0L && src.length() != size) {
+                    clearDownloadRecord(app, id, true);
+                    return;
+                }
+                if (md5.length() > 0 && !md5.equalsIgnoreCase(md5(src))) {
+                    clearDownloadRecord(app, id, true);
+                    return;
+                }
+                File targetDir = new File(app.getFilesDir(), "hotfix");
+                if (!targetDir.exists()) {
+                    targetDir.mkdirs();
+                }
+                File tmp = new File(targetDir, "patch.dex.new");
+                File dst = new File(targetDir, "patch.dex");
+                FileInputStream in = null;
+                FileOutputStream out = null;
+                try {
+                    in = new FileInputStream(src);
+                    out = new FileOutputStream(tmp);
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                    }
+                    out.flush();
+                } finally {
+                    if (out != null) {
+                        try {
+                            out.close();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (in != null) {
+                        try {
+                            in.close();
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }
+                if (tmp.length() <= 0L || (md5.length() > 0 && !md5.equalsIgnoreCase(md5(tmp)))) {
+                    tmp.delete();
+                    clearDownloadRecord(app, id, true);
+                    return;
+                }
+                if (dst.exists()) {
+                    dst.delete();
+                }
+                if (!tmp.renameTo(dst)) {
+                    tmp.delete();
+                    clearDownloadRecord(app, id, true);
+                    return;
+                }
+                Info info = new Info();
+                info.version = version;
+                info.versionName = sp.getString("dl_name", "");
+                info.note = sp.getString("dl_note", "");
+                info.md5 = md5;
+                info.size = size;
+                info.appName = sp.getString("dl_app_name", "");
+                info.iconVariant = sp.getString("dl_icon_variant", "");
+                info.appVersion = sp.getString("dl_app_version", "");
+                markPending(app, info);
+                clearDownloadRecord(app, id, true);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void clearDownloadRecord(Context app, long id, boolean removeDownload) {
+        try {
+            SharedPreferences.Editor ed = app.getSharedPreferences(SP, 0).edit();
+            ed.remove("dl_id")
+                    .remove("dl_version")
+                    .remove("dl_name")
+                    .remove("dl_note")
+                    .remove("dl_md5")
+                    .remove("dl_size")
+                    .remove("dl_app_name")
+                    .remove("dl_icon_variant")
+                    .remove("dl_app_version")
+                    .remove("dl_file");
+            ed.apply();
+            if (removeDownload && id > 0L) {
+                DownloadManager dm = (DownloadManager) app.getSystemService(Context.DOWNLOAD_SERVICE);
+                if (dm != null) {
+                    try {
+                        dm.remove(id);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /* 兼容兜底：系统下载服务不可用时仍使用后台线程静默下载，不展示应用内提示。 */
+    private static void startLegacyDownload(final Context app, final Info info) {
         if (busy) {
             return;
         }

@@ -1,5 +1,5 @@
 version: 2.11.1
-apkFileName: 歌词标签_6.2.15Beta.apk
+apkFileName: 歌词标签_6.2.16Beta.apk
 isFrameworkApk: false
 usesFramework:
   ids:
@@ -12,8 +12,8 @@ packageInfo:
   forcedPackageId: 127
   renameManifestPackage: null
 versionInfo:
-  versionCode: 30
-  versionName: 6.2.15Beta
+  versionCode: 31
+  versionName: 6.2.16Beta
 sharedLibrary: false
 sparseResources: false
 compactEntries: false

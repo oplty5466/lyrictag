@@ -89,27 +89,37 @@ public final class FeedbackApi {
                                 return;
                             }
                             String mime = detectMime(raw);
-                            if (mime == null) {
-                                postResult(callback, false, "第 " + (i + 1) + " 张图片格式不支持（仅支持 JPG、PNG、GIF、WebP）");
-                                return;
-                            }
-                            byte[] finalBytes = raw;
-                            String finalMime = mime;
-                            if (finalBytes.length > MAX_IMAGE_BYTES) {
+                            String originalName = displayName(app, uri, i);
+                            byte[] finalBytes;
+                            String finalMime;
+                            String finalName = originalName;
+                            if (isDirectImage(mime) && raw.length <= MAX_IMAGE_BYTES) {
+                                finalBytes = raw;
+                                finalMime = mime;
+                            } else {
                                 byte[] compressed = compressToLimit(raw);
-                                if (compressed == null || compressed.length > MAX_IMAGE_BYTES) {
+                                if (compressed == null || compressed.length == 0) {
+                                    if (mime == null) {
+                                        postResult(callback, false, "第 " + (i + 1) + " 张图片格式不支持或已损坏，请更换 JPG、PNG 等普通图片");
+                                    } else {
+                                        postResult(callback, false, "第 " + (i + 1) + " 张图片过大或已损坏，无法压缩到 3MB 以内，请更换图片");
+                                    }
+                                    return;
+                                }
+                                if (compressed.length > MAX_IMAGE_BYTES) {
                                     postResult(callback, false, "第 " + (i + 1) + " 张图片过大，无法压缩到 3MB 以内，请更换图片");
                                     return;
                                 }
                                 finalBytes = compressed;
                                 finalMime = "image/jpeg";
+                                finalName = jpegName(originalName, i);
                             }
                             if (finalBytes.length > MAX_IMAGE_BYTES) {
                                 postResult(callback, false, "第 " + (i + 1) + " 张图片超过 3MB");
                                 return;
                             }
                             JSONObject o = new JSONObject();
-                            o.put("name", displayName(app, uri, i));
+                            o.put("name", finalName);
                             o.put("mime", finalMime);
                             o.put("data", Base64.encodeToString(finalBytes, Base64.NO_WRAP));
                             arr.put(o);
@@ -218,6 +228,26 @@ public final class FeedbackApi {
         }
     }
 
+    private static boolean isDirectImage(String mime) {
+        return "image/jpeg".equals(mime) || "image/png".equals(mime) || "image/gif".equals(mime) || "image/webp".equals(mime);
+    }
+
+    private static String jpegName(String name, int index) {
+        String base = name == null ? "" : name.trim();
+        int slash = Math.max(base.lastIndexOf('/'), base.lastIndexOf('\\'));
+        if (slash >= 0) {
+            base = base.substring(slash + 1);
+        }
+        int dot = base.lastIndexOf('.');
+        if (dot > 0) {
+            base = base.substring(0, dot);
+        }
+        if (base.length() == 0) {
+            base = "image_" + (index + 1);
+        }
+        return base + ".jpg";
+    }
+
     private static String detectMime(byte[] b) {
         if (b == null || b.length < 4) {
             return null;
@@ -233,6 +263,24 @@ public final class FeedbackApi {
         }
         if (b.length >= 12 && b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46 && b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50) {
             return "image/webp";
+        }
+        if (b.length >= 14 && b[0] == 0x42 && b[1] == 0x4D) {
+            return "image/bmp";
+        }
+        if (b.length >= 12 && b[4] == 0x66 && b[5] == 0x74 && b[6] == 0x79 && b[7] == 0x70) {
+            String brand = new String(b, 8, 4, StandardCharsets.US_ASCII).toLowerCase(Locale.ROOT);
+            if ("avif".equals(brand) || "avis".equals(brand)) {
+                return "image/avif";
+            }
+            if ("heic".equals(brand) || "heix".equals(brand) || "hevc".equals(brand) || "hevx".equals(brand)
+                    || "heim".equals(brand) || "heis".equals(brand) || "hevm".equals(brand) || "hevs".equals(brand)
+                    || "mif1".equals(brand) || "msf1".equals(brand)) {
+                return "image/heic";
+            }
+        }
+        if (b.length >= 4 && ((b[0] == 0x49 && b[1] == 0x49 && b[2] == 0x2A && b[3] == 0x00)
+                || (b[0] == 0x4D && b[1] == 0x4D && b[2] == 0x00 && b[3] == 0x2A))) {
+            return "image/tiff";
         }
         return null;
     }

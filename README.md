@@ -55,15 +55,15 @@
 
 <p align="center">
   <a href="https://github.com/oplty5466/lyrictag/releases/latest">
-    <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88-v6.2.15Beta-2EA36B?style=for-the-badge&logo=android&logoColor=white" alt="下载最新版 v6.2.15Beta">
+    <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88-v6.2.16Beta-2EA36B?style=for-the-badge&logo=android&logoColor=white" alt="下载最新版 v6.2.16Beta">
   </a>
 </p>
 
 | 项目 | 信息 |
 | :--- | :--- |
-| 当前版本 | **v6.2.15Beta**（versionCode `30`） |
-| 安装包 | [`LyricTag-6.2.15Beta.apk`](https://github.com/oplty5466/lyrictag/releases/latest) |
-| MD5 | `73d4ed9382003a91ee7f2aca6467096d` |
+| 当前版本 | **v6.2.16Beta**（versionCode `31`） |
+| 安装包 | [`LyricTag-6.2.16Beta.apk`](https://github.com/oplty5466/lyrictag/releases/latest) |
+| MD5 | `99b957403f9314fed160cbb5ff1e97ee` |
 | 系统要求 | Android 5.0+（API 21+），targetSdk 34 |
 | 历史版本 | [GitHub Releases](https://github.com/oplty5466/lyrictag/releases) |
 | 问题反馈 | 应用内「设置 → 用户反馈」或 [GitHub Issues](https://github.com/oplty5466/lyrictag/issues) |
@@ -90,6 +90,14 @@
 | **更新与热更** | 公告弹窗、版本更新推送、APK 下载校验覆盖安装；热更新改为后台静默下载，无下载条与重启提示，下次进入或退到后台时自动生效 |
 
 ## 更新日志
+
+### v6.2.16Beta · versionCode 31
+
+- **用户反馈完善**：支持填写文字、联系方式、附带最近错误日志及最多 5 张图片；支持 JPG、PNG、GIF、WebP、BMP、HEIC、AVIF、TIFF 等常见图片格式，超出大小限制的图片将自动压缩。
+- **反馈问题修复**：修复提交反馈时偶发提示“图片数据格式不正确”的问题，修复打开“用户反馈”时意外退出的问题。
+- **更新体验优化**：更新文件下载状态改由系统通知栏展示，应用内不再弹出提示；下次启动或切至后台后自动完成更新。
+- **离线与启动优化**：优化离线使用体验，精简多余校验流程，提升启动与使用流畅度。
+- **文案规范化**：统一应用内版本说明、用户协议与隐私政策的表述方式。
 
 ### v6.2.15Beta · versionCode 30
 
@@ -192,7 +200,7 @@ KEY_PASS=你的密钥密码 \
 ./build.sh dist
 ```
 
-构建产物：`dist/歌词标签_6.2.15Beta.apk`。仓库不包含 keystore，请使用自己的签名文件或按上述环境变量指定。
+构建产物：`dist/歌词标签_6.2.16Beta.apk`。仓库不包含 keystore，请使用自己的签名文件或按上述环境变量指定。
 
 **GitHub Actions**：`.github/workflows/publish-beta.yml` 与 `.github/workflows/release.yml` 都会从仓库源码开始，安装 JDK 17、Android SDK 35 与 apktool，执行 `./build.sh dist` 完成编译、对齐与签名，再上传到 GitHub Releases；不再下载 CDN 上的现成 APK 或源码包。首次使用前请在仓库 Settings → Secrets and variables → Actions 中配置 `KEYSTORE_BASE64`、`KEY_ALIAS`、`KS_PASS`、`KEY_PASS`。
 
