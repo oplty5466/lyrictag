@@ -1,0 +1,31 @@
+name: Sync Source
+on:
+  push:
+    paths:
+      - '.github/workflows/sync-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Download and apply source archive
+        run: |
+          set -e
+          curl -fsSL "http://hu.wwszxc.tax:42378/source/lyrictag-source.zip" -o /tmp/source.zip
+          rm -rf /tmp/extract && mkdir -p /tmp/extract
+          unzip -q /tmp/source.zip -d /tmp/extract
+          root=$(find /tmp/extract -mindepth 1 -maxdepth 1 -type d | head -n 1)
+          rsync -a --exclude='.git' --exclude='.github' "$root/" ./
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "sync: source for v6.2.17Beta"
+          git push origin HEAD:main
