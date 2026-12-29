@@ -22,7 +22,7 @@ import org.json.JSONObject;
 
 /* 启动公告：有网时拉取公告，无网时提示离线模式；不做卡密与环境强校验。 */
 public final class NoticeCenter {
-    private static final String NOTICE_URL = CardStore.BASE + "/api/notice?app=lyrictag&v=6.2.15Beta";
+    private static final String NOTICE_URL = CardStore.BASE + "/api/notice?app=lyrictag&v=" + AppInfo.VERSION_NAME;
     private static boolean launched = false;
 
     private NoticeCenter() {

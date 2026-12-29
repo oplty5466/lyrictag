@@ -169,9 +169,9 @@ public class MainActivity extends BaseActivity {
     }
 
     private ImageView circleIcon(int i, final Runnable runnable) {
-        ImageView icon = Ui.icon(this, i, Theme.accent(this), 22);
+        ImageView icon = Ui.icon(this, i, -1, 22);
         icon.setPadding(Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f), Ui.dp(this, 10.0f));
-        icon.setBackground(Ui.roundBg(this, Theme.fill(this), 21.0f));
+        icon.setBackground(Ui.roundBg(this, 0x38FFFFFF, 21.0f));
         icon.setClickable(true);
         Ui.touchScale(icon);
         icon.setOnClickListener(new View.OnClickListener() {
@@ -201,19 +201,21 @@ public class MainActivity extends BaseActivity {
         LinearLayout linearLayout2 = new LinearLayout(this);
         linearLayout2.setOrientation(TAB_SONGS);
         linearLayout2.setGravity(16);
-        linearLayout2.setPadding(Ui.dp(this, 18.0f), Ui.dp(this, 12.0f), Ui.dp(this, 10.0f), Ui.dp(this, 4.0f));
+        linearLayout2.setBackground(Ui.heroBackground(this));
+        linearLayout2.setElevation(Ui.dp(this, 3.0f));
+        linearLayout2.setPadding(Ui.dp(this, 18.0f), Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 16.0f));
         LinearLayout linearLayout3 = new LinearLayout(this);
         linearLayout3.setOrientation(1);
-        linearLayout3.setPadding(TAB_SONGS, Ui.dp(this, 2.0f), Ui.dp(this, 8.0f), TAB_SONGS);
-        linearLayout3.addView(Ui.text(this, "每日一言", 12.5f, true, Theme.accent(this)));
-        this.quoteView = Ui.text(this, "正在获取今日一言…", 15.0f, true, Theme.label(this));
+        linearLayout3.setPadding(TAB_SONGS, Ui.dp(this, 2.0f), Ui.dp(this, 10.0f), TAB_SONGS);
+        linearLayout3.addView(Ui.text(this, "每日一言", 12.5f, true, 0xD9FFFFFF));
+        this.quoteView = Ui.text(this, "正在获取今日一言…", 18.5f, true, -1);
         this.quoteView.setMaxLines(2);
         this.quoteView.setEllipsize(TextUtils.TruncateAt.END);
-        this.quoteView.setLineSpacing(Ui.dp(this, 2.0f), 1.15f);
+        this.quoteView.setLineSpacing(Ui.dp(this, 3.0f), 1.18f);
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams.topMargin = Ui.dp(this, 4.0f);
+        layoutParams.topMargin = Ui.dp(this, 5.0f);
         linearLayout3.addView(this.quoteView, layoutParams);
-        this.quoteFromView = Ui.text(this, "", 12.0f, false, Theme.label2(this));
+        this.quoteFromView = Ui.text(this, "", 12.0f, false, 0xBAFFFFFF);
         this.quoteFromView.setMaxLines(1);
         this.quoteFromView.setEllipsize(TextUtils.TruncateAt.END);
         this.quoteFromView.setVisibility(8);
@@ -244,12 +246,17 @@ public class MainActivity extends BaseActivity {
                 TransitionHelper.openForResult(MainActivity.this, MainActivity.this.lastHeaderButton, new Intent(MainActivity.this, (Class<?>) SettingsActivity.class), MainActivity.REQ_SETTINGS);
             }
         }), headerBtnLp());
-        linearLayout.addView(linearLayout2, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams headerLp = new LinearLayout.LayoutParams(-1, -2);
+        headerLp.leftMargin = Ui.dp(this, 16.0f);
+        headerLp.rightMargin = Ui.dp(this, 16.0f);
+        headerLp.topMargin = Ui.dp(this, 8.0f);
+        linearLayout.addView(linearLayout2, headerLp);
         LinearLayout linearLayout4 = new LinearLayout(this);
         linearLayout4.setOrientation(TAB_SONGS);
         linearLayout4.setGravity(16);
         FocusDrawable searchFocus = new FocusDrawable(this, 25.0f, false);
         linearLayout4.setBackground(searchFocus);
+        linearLayout4.setElevation(Ui.dp(this, 1.5f));
         linearLayout4.setPadding(Ui.dp(this, 16.0f), TAB_SONGS, Ui.dp(this, 12.0f), TAB_SONGS);
         linearLayout4.addView(Ui.icon(this, R.drawable.ic_search, Theme.label2(this), 20));
         EditText editText = new EditText(this);
@@ -285,8 +292,9 @@ public class MainActivity extends BaseActivity {
         LinearLayout linearLayout5 = new LinearLayout(this);
         this.segBar = linearLayout5;
         linearLayout5.setOrientation(TAB_SONGS);
-        this.segBar.setBackground(null);
-        this.segBar.setPadding(TAB_SONGS, TAB_SONGS, TAB_SONGS, TAB_SONGS);
+        this.segBar.setBackground(Ui.roundBg(this, Theme.fill(this), 22.0f));
+        this.segBar.setElevation(Ui.dp(this, 0.0f));
+        this.segBar.setPadding(Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f), Ui.dp(this, 4.0f));
         for (int i = TAB_SONGS; i < 4; i++) {
             final int tabIndex = i;
             TextView text = Ui.text(this, TAB_NAMES[i], 14.5f, false, Theme.label2(this));
@@ -319,9 +327,9 @@ public class MainActivity extends BaseActivity {
             this.segBar.addView(text, new LinearLayout.LayoutParams(TAB_SONGS, -2, 1.0f));
         }
         LinearLayout.LayoutParams layoutParams4 = new LinearLayout.LayoutParams(-1, -2);
-        layoutParams4.leftMargin = Ui.dp(this, 14.0f);
-        layoutParams4.rightMargin = Ui.dp(this, 14.0f);
-        layoutParams4.topMargin = Ui.dp(this, 10.0f);
+        layoutParams4.leftMargin = Ui.dp(this, 18.0f);
+        layoutParams4.rightMargin = Ui.dp(this, 18.0f);
+        layoutParams4.topMargin = Ui.dp(this, 12.0f);
         linearLayout.addView(this.segBar, layoutParams4);
         updateTabStyles();
         LinearLayout linearLayout6 = new LinearLayout(this);
@@ -500,7 +508,7 @@ public class MainActivity extends BaseActivity {
         this.fab = linearLayout9;
         linearLayout9.setOrientation(TAB_SONGS);
         this.fab.setGravity(16);
-        this.fab.setBackground(Ui.roundBg(this, Theme.accent(this), 18.0f));
+        this.fab.setBackground(Ui.accentPill(this, 22.0f));
         this.fab.setElevation(Ui.dp(this, 6.0f));
         this.fab.setPadding(Ui.dp(this, 18.0f), Ui.dp(this, 13.0f), Ui.dp(this, 18.0f), Ui.dp(this, 13.0f));
         this.fab.addView(Ui.icon(this, R.drawable.ic_edit, -1, 18));
@@ -526,7 +534,7 @@ public class MainActivity extends BaseActivity {
         this.bottomBar = linearLayout10;
         linearLayout10.setOrientation(TAB_SONGS);
         this.bottomBar.setGravity(16);
-        this.bottomBar.setBackground(new GlassDrawable(this, Ui.dp(this, 16.0f)));
+        this.bottomBar.setBackground(new GlassDrawable(this, Ui.dp(this, 22.0f)));
         this.bottomBar.setElevation(Ui.dp(this, 8.0f));
         this.bottomBar.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 12.0f), Ui.dp(this, 12.0f), Ui.dp(this, 12.0f));
         FrameLayout.LayoutParams layoutParams12 = new FrameLayout.LayoutParams(-1, -2, 80);
@@ -567,7 +575,7 @@ public class MainActivity extends BaseActivity {
         this.nextBtn = text8;
         text8.setGravity(17);
         this.nextBtn.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 9.0f), Ui.dp(this, 16.0f), Ui.dp(this, 9.0f));
-        this.nextBtn.setBackground(Ui.roundBg(this, Theme.accent(this), 10.0f));
+        this.nextBtn.setBackground(Ui.accentPill(this, 16.0f));
         this.nextBtn.setClickable(true);
         Ui.touchScale(this.nextBtn);
         this.nextBtn.setOnClickListener(new View.OnClickListener() {
@@ -816,15 +824,14 @@ public class MainActivity extends BaseActivity {
     }
 
     public void updateTabStyles() {
-        int accent = (Theme.accent(this) & 16777215) | 520093696;
         int i = TAB_SONGS;
         while (i < 4) {
             TextView textView = this.tabViews[i];
             if (textView != null) {
                 boolean z = i == this.tab;
-                textView.setTextColor(z ? Theme.accent(this) : Theme.label2(this));
+                textView.setTextColor(z ? -1 : Theme.label2(this));
                 textView.setTypeface(z ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-                textView.setBackground(z ? Ui.roundBg(this, accent, 14.0f) : null);
+                textView.setBackground(z ? Ui.accentPill(this, 18.0f) : null);
             }
             i++;
         }
@@ -2047,7 +2054,7 @@ public class MainActivity extends BaseActivity {
             }
             final Song song = (Song) MainActivity.this.shown.get(i);
             MainActivity.this.shown.size();
-            view2.setBackground(new GlassDrawable(mainActivity, Ui.dp(mainActivity, 16.0f)));
+            view2.setBackground(new GlassDrawable(mainActivity, Ui.dp(mainActivity, 20.0f)));
             songHolder.divider.setVisibility(8);
             boolean contains = MainActivity.this.selected.contains(song.path);
             if (MainActivity.this.selecting) {
@@ -2159,7 +2166,7 @@ public class MainActivity extends BaseActivity {
                 view2 = view;
             }
             final Group group = (Group) MainActivity.this.groups.get(i);
-            view2.setBackground(new GlassDrawable(mainActivity, Ui.dp(mainActivity, 16.0f)));
+            view2.setBackground(new GlassDrawable(mainActivity, Ui.dp(mainActivity, 20.0f)));
             groupHolder.divider.setVisibility(8);
             groupHolder.title.setText(group.title);
             groupHolder.sub.setText(group.sub);

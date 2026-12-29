@@ -55,15 +55,15 @@
 
 <p align="center">
   <a href="https://github.com/oplty5466/lyrictag/releases/latest">
-    <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88-v6.2.16Beta-2EA36B?style=for-the-badge&logo=android&logoColor=white" alt="下载最新版 v6.2.16Beta">
+    <img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88-v6.2.17Beta-2EA36B?style=for-the-badge&logo=android&logoColor=white" alt="下载最新版 v6.2.17Beta">
   </a>
 </p>
 
 | 项目 | 信息 |
 | :--- | :--- |
-| 当前版本 | **v6.2.16Beta**（versionCode `31`） |
-| 安装包 | [`LyricTag-6.2.16Beta.apk`](https://github.com/oplty5466/lyrictag/releases/latest) |
-| MD5 | `99b957403f9314fed160cbb5ff1e97ee` |
+| 当前版本 | **v6.2.17Beta**（versionCode `32`） |
+| 安装包 | [`LyricTag-6.2.17Beta.apk`](https://github.com/oplty5466/lyrictag/releases/latest) |
+| MD5 | `b16e1f89b241ff9d06ec690ee0720409` |
 | 系统要求 | Android 5.0+（API 21+），targetSdk 34 |
 | 历史版本 | [GitHub Releases](https://github.com/oplty5466/lyrictag/releases) |
 | 问题反馈 | 应用内「设置 → 用户反馈」或 [GitHub Issues](https://github.com/oplty5466/lyrictag/issues) |
@@ -90,6 +90,13 @@
 | **更新与热更** | 公告弹窗、版本更新推送、APK 下载校验覆盖安装；热更新改为后台静默下载，无下载条与重启提示，下次进入或退到后台时自动生效 |
 
 ## 更新日志
+
+### v6.2.17Beta · versionCode 32
+
+- **音乐详情页精简**：移除页面内多余的标题、搜索栏、音质标识与下载提示，详情页面内容更集中。
+- **搜索结果专辑封面**：音乐搜索结果展示真实专辑封面；封面优先通过带时效的临时链接加载，加载失败时自动回退显示原专辑图片。
+- **视觉与交互升级**：采用更明亮的蓝青配色与层次；新增顶部渐变主视觉区、胶囊式分段切换、渐变圆角按钮与更柔和的卡片圆角；轻触按键加入细腻触感反馈，并优化按压回弹动效。
+- **渐进式重构**：新增 `AppInfo` 统一版本信息，抽取 `MusicCoverResolver` 独立管理封面加载与回退策略，抽取 `MusicWebCleaner` 管理内置网页展示清理逻辑；现有 Java / View 架构与构建流程保持不变，降低后续模块迁移风险。
 
 ### v6.2.16Beta · versionCode 31
 
@@ -138,7 +145,7 @@ flowchart TB
         B["Ui · Theme · GlassDrawable · FocusDrawable<br/>BlurUtil · Spinner · Thumb · Toggle · PageTemplates"]
     end
     subgraph DOMAIN["数据与领域层"]
-        C["Id3 · FlacTag · Mp4Tag · TagIO<br/>MusicScanner · CoverReader · Song · MusicApi<br/>LyricTools · TsConvert · TagHistory<br/>Endpoint · LinkStore · CardStore · FeedbackApi"]
+        C["Id3 · FlacTag · Mp4Tag · TagIO<br/>MusicScanner · CoverReader · Song · MusicApi<br/>LyricTools · TsConvert · TagHistory<br/>Endpoint · LinkStore · CardStore · FeedbackApi<br/>MusicCoverResolver · MusicWebCleaner · AppInfo"]
     end
     subgraph CORE["基础设施层"]
         D["BaseActivity · Net · KeyPermissions · Prefs · Loc<br/>NoticeCenter · UpdateCenter · HotUpdateCenter<br/>HotHooks · External · ApkProvider"]
@@ -157,6 +164,7 @@ flowchart TB
 - **数据与领域层**：标签读写、音乐扫描、封面读取、在线检索、歌词工具、简繁转换、服务端地址还原、临时链接缓存与反馈提交。
 - **基础设施层**：权限、配置、网络状态、公告、更新与静默热更新、外部跳转与安装包共享。
 - **本地化**：`Loc` 统一处理语言偏好与系统语言；繁體中文基于 OpenCC 字表转换，English / 日本語读取 `res_apk/assets/i18n_*.json`。
+- **渐进式重构**：版本信息、搜索结果封面解析与内置网页清理已拆为独立模块；核心标签读写与现有 Java / View 架构保持稳定，便于后续按模块逐步迁移。
 - **构建管线**：`javac` → `d8` → `apktool b` → `zipalign` → `apksigner`，命令行 `build.sh` 一键完成。
 
 详细说明见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
@@ -200,7 +208,7 @@ KEY_PASS=你的密钥密码 \
 ./build.sh dist
 ```
 
-构建产物：`dist/歌词标签_6.2.16Beta.apk`。仓库不包含 keystore，请使用自己的签名文件或按上述环境变量指定。
+构建产物：`dist/歌词标签_6.2.17Beta.apk`。仓库不包含 keystore，请使用自己的签名文件或按上述环境变量指定。
 
 **GitHub Actions**：`.github/workflows/publish-beta.yml` 与 `.github/workflows/release.yml` 都会从仓库源码开始，安装 JDK 17、Android SDK 35 与 apktool，执行 `./build.sh dist` 完成编译、对齐与签名，再上传到 GitHub Releases；不再下载 CDN 上的现成 APK 或源码包。首次使用前请在仓库 Settings → Secrets and variables → Actions 中配置 `KEYSTORE_BASE64`、`KEY_ALIAS`、`KS_PASS`、`KEY_PASS`。
 

@@ -3,9 +3,9 @@ package com.xjcheng.musictageditor.glass;
 import android.content.Context;
 
 public final class Theme {
-    public static final int R_LARGE = 16;
-    public static final int R_MEDIUM = 10;
-    public static final int R_SMALL = 6;
+    public static final int R_LARGE = 22;
+    public static final int R_MEDIUM = 14;
+    public static final int R_SMALL = 8;
 
     private Theme() {
     }
@@ -23,39 +23,51 @@ public final class Theme {
     }
 
     public static int bg(Context context) {
-        return isDark(context) ? 0xFF0B0B0D : 0xFFF4F4F6;
+        return isDark(context) ? 0xFF080D17 : 0xFFF3F6FC;
     }
 
     public static int card(Context context) {
-        return isDark(context) ? 0xFF17171A : 0xFFFFFFFF;
+        return isDark(context) ? 0xFF141C2B : 0xFFFFFFFF;
     }
 
     public static int card2(Context context) {
-        return isDark(context) ? 0xFF1F1F23 : 0xFFFAFAFC;
+        return isDark(context) ? 0xFF1B2436 : 0xFFF7FAFF;
     }
 
     public static int label(Context context) {
-        return isDark(context) ? 0xFFF5F5F7 : 0xFF111114;
+        return isDark(context) ? 0xFFF4F7FD : 0xFF101828;
     }
 
     public static int label2(Context context) {
-        return isDark(context) ? 0xFF9A9AA3 : 0xFF6B6B73;
+        return isDark(context) ? 0xFF9AA8C2 : 0xFF667085;
     }
 
     public static int label3(Context context) {
-        return isDark(context) ? 0xFF63636B : 0xFFA4A4AC;
+        return isDark(context) ? 0xFF6B7A96 : 0xFF98A2B3;
     }
 
     public static int sep(Context context) {
-        return isDark(context) ? 0xFF2A2A2F : 0xFFE7E7EC;
+        return isDark(context) ? 0xFF232E44 : 0xFFE6ECF5;
     }
 
     public static int fill(Context context) {
-        return isDark(context) ? 0xFF242429 : 0xFFECECEF;
+        return isDark(context) ? 0xFF1E2A40 : 0xFFEAF1FB;
     }
 
     public static int accent(Context context) {
-        return isDark(context) ? 0xFF5B8CFF : 0xFF2E6BFF;
+        return isDark(context) ? 0xFF6AA6FF : 0xFF2F7BFF;
+    }
+
+    public static int accent2(Context context) {
+        return isDark(context) ? 0xFF45C4E8 : 0xFF24B8E6;
+    }
+
+    public static int heroStart(Context context) {
+        return isDark(context) ? 0xFF1B3A7A : 0xFF3A7CFF;
+    }
+
+    public static int heroEnd(Context context) {
+        return isDark(context) ? 0xFF16305F : 0xFF5BB0FF;
     }
 
     public static int green(Context context) {
@@ -63,10 +75,10 @@ public final class Theme {
     }
 
     public static int glassFill(Context context) {
-        return isDark(context) ? 0xE81C1C20 : 0xEDFFFFFF;
+        return isDark(context) ? 0xE8151F30 : 0xF2FFFFFF;
     }
 
     public static int glassBorder(Context context) {
-        return isDark(context) ? 0x38FFFFFF : 0x1F000000;
+        return isDark(context) ? 0x30FFFFFF : 0x1A2F5EA8;
     }
 }

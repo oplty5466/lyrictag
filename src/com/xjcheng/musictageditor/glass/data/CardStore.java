@@ -1,5 +1,7 @@
 package com.xjcheng.musictageditor.glass.data;
 
+import com.xjcheng.musictageditor.glass.AppInfo;
+
 import android.content.Context;
 import android.os.Build;
 import android.os.Environment;
@@ -301,7 +303,7 @@ public final class CardStore {
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setConnectTimeout(connectTimeout);
             conn.setReadTimeout(readTimeout);
-            conn.setRequestProperty("User-Agent", "LyricTag/6.2.15Beta");
+            conn.setRequestProperty("User-Agent", AppInfo.USER_AGENT);
             if (conn.getResponseCode() != 200) {
                 return null;
             }
@@ -333,7 +335,7 @@ public final class CardStore {
             conn.setRequestMethod("POST");
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-            conn.setRequestProperty("User-Agent", "LyricTag/6.2.15Beta");
+            conn.setRequestProperty("User-Agent", AppInfo.USER_AGENT);
             OutputStream out = conn.getOutputStream();
             out.write(payload);
             out.flush();

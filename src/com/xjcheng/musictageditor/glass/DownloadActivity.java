@@ -60,7 +60,6 @@ public class DownloadActivity extends BaseActivity {
     public static final int Q_44 = 2;
     private static final String[] QUALITY_LABELS = {"24bit 96kHz", "24bit 192kHz", "16bit 44kHz"};
     private static final String API_PROXY_SEARCH = CardStore.BASE + "/api/music/search";
-    private static final String API_PROXY_COVER = CardStore.BASE + "/api/music/cover?url=";
 
     private EditText input;
     private TextView searchBtn;
@@ -102,6 +101,7 @@ public class DownloadActivity extends BaseActivity {
         String player;
         String album;
         String cover;
+        String pageCover;
 
         String key() {
             return this.source + ":" + this.id;
@@ -340,7 +340,7 @@ public class DownloadActivity extends BaseActivity {
 
         this.searchBtn = Ui.text(this, "搜索", 15.5f, true, -1);
         this.searchBtn.setGravity(Gravity.CENTER);
-        this.searchBtn.setBackground(Ui.roundBg(this, Theme.accent(this), 12.0f));
+        this.searchBtn.setBackground(Ui.accentPill(this, 15.0f));
         Ui.touchScale(this.searchBtn);
         LinearLayout.LayoutParams sbLp = new LinearLayout.LayoutParams(Ui.dp(this, 70.0f), Ui.dp(this, 46.0f));
         sbLp.leftMargin = Ui.dp(this, 8.0f);
@@ -660,6 +660,7 @@ public class DownloadActivity extends BaseActivity {
             item.player = o.optString("player", "");
             item.album = o.optString("album", "");
             item.cover = o.optString("cover", "");
+            item.pageCover = o.optString("page_cover", "");
             if (item.id.length() > 0 && item.name.length() > 0) {
                 list.add(item);
             }
@@ -686,13 +687,7 @@ public class DownloadActivity extends BaseActivity {
         Ui.roundedImage(cover, Ui.dp(this, 9.0f));
         coverBox.addView(cover, new FrameLayout.LayoutParams(-1, -1));
         top.addView(coverBox, new LinearLayout.LayoutParams(Ui.dp(this, 44.0f), Ui.dp(this, 44.0f)));
-        if (item.cover != null && item.cover.length() > 0) {
-            String coverUrl = item.cover;
-            if (coverUrl.contains("music.126.net")) {
-                coverUrl = coverUrl + (coverUrl.contains("?") ? "&" : "?") + "param=120y120";
-            }
-            Thumb.loadUrl(cover, API_PROXY_COVER + Uri.encode(coverUrl));
-        }
+        MusicCoverResolver.load(cover, item.pageCover, item.cover);
         LinearLayout info = new LinearLayout(this);
         info.setOrientation(1);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, -2, 1.0f);

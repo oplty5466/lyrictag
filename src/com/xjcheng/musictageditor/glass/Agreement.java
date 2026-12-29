@@ -2,7 +2,7 @@ package com.xjcheng.musictageditor.glass;
 
 /* 用户协议与隐私政策文本 */
 public final class Agreement {
-    public static final String VERSION = "2026-12-28";
+    public static final String VERSION = "2026-12-30";
 
     public static final String USER_TITLE = "用户协议";
     public static final String USER_BODY =

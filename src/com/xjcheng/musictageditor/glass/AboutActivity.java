@@ -12,7 +12,7 @@ import com.xjcheng.musictageditor.glass.ui.Ui;
 
 public class AboutActivity extends BaseActivity {
     private static final String TXT_BASE = "本软件「歌词标签」基于以下软件进行二次重构：\n\n• 原软件：音乐标签（MusicTag）Android 版 v1.2.7.2\n• 原包名：com.xjcheng.musictageditor\n• 原作者：vincentlwc（网名 vinlxc）\n• 原作者博客：https://www.cnblogs.com/vinlxc/\n• 原作者邮箱：vincentleilwc@126.com\n• 原版状态：官方渠道已停止更新";
-    private static final String TXT_CHANGES = "v6.2.16Beta · 31：\n• 新增用户反馈功能支持填写文字、联系方式、附带最近错误日志及最多 5 张图片；\n• 新增对 JPG、PNG、GIF、WebP、BMP、HEIC、AVIF、TIFF 等常见图片格式的支持，超出大小限制的图片将自动压缩；\n• 修复提交反馈时偶发提示“图片数据格式不正确”的问题；\n• 修复打开“用户反馈”时意外退出的问题；\n• 优化更新下载体验：下载状态由系统通知栏展示，应用内不再弹出提示，下次启动或切至后台后自动完成更新；\n• 优化离线使用体验：无网络时仍可正常使用本地标签编辑功能，在线功能将提示网络不可用；\n• 精简多余校验流程，提升启动与使用流畅度。\n\nv6.2.15Beta · 30：\n• 新增离线模式：无网络时仍可使用本地标签编辑功能，在线功能将提示网络不可用；\n• 精简启动校验流程，提升启动与使用流畅度；\n• 优化音乐下载、第三方账号登录与注册体验，访问地址定时更新；\n• 重做用户反馈页面：支持文字、联系方式、错误日志与最多 5 张图片；\n• 优化应用更新体验：支持静默下载，下次启动或切至后台后自动生效。\n\nv6.2.15Beta · 29：\n• 整理项目结构，清理冗余注释与未使用代码；\n• 恢复简洁经典界面，移除实验性视觉风格；\n• 保留音乐下载、账号登录、应用更新与歌曲删除等功能。\n\nv1.0 — v5.0：\n• 实现本地音乐扫描、MP3 标签编辑、歌词与封面检索；\n• 完善歌曲、专辑、艺术家、文件夹四类视图；\n• 新增多字段编辑、歌词工具、简繁转换、标签历史与批量处理；\n• 支持 MP3、FLAC、M4A / MP4 标签读写；\n• 应用更名为「歌词标签」，新增用户协议与隐私政策确认；\n• 新增音乐下载、捐献二创作者页面与错误日志反馈。\n\nv6.0 — v6.2.14：\n• 重构底部导航与页面过渡，优化界面布局与安全区适配；\n• 新增公告弹窗、版本更新推送与应用内下载覆盖安装；\n• 新增歌曲删除、每日一言与音乐下载双列结果页；\n• 完善登录注册、歌词与封面搜索、批量修改与标签历史；\n• 新增多语言界面，优化扫描速度、弹窗与输入框交互体验；\n• 修复歌曲封面闪现、状态栏遮挡等问题。";
+    private static final String TXT_CHANGES = "v6.2.17Beta · 32：\n• 调整音乐详情页面，移除多余标题、搜索栏、音质标识与下载提示，使页面更简洁；\n• 新增音乐搜索结果的专辑封面展示，封面加载失败时自动回退显示原专辑图片；\n• 全新界面配色与视觉层次，新增顶部渐变主视觉区、胶囊分段与渐变按钮；\n• 优化按钮圆角、卡片间距与输入框聚焦效果，提升整体观感与一致性；\n• 新增轻触按键的细腻触感反馈，优化按压与回弹动效；\n• 修复多处版本信息显示不一致的问题。\n\nv6.2.16Beta · 31：\n• 新增用户反馈功能支持填写文字、联系方式、附带最近错误日志及最多 5 张图片；\n• 新增对 JPG、PNG、GIF、WebP、BMP、HEIC、AVIF、TIFF 等常见图片格式的支持，超出大小限制的图片将自动压缩；\n• 修复提交反馈时偶发提示“图片数据格式不正确”的问题；\n• 修复打开“用户反馈”时意外退出的问题；\n• 优化更新下载体验：下载状态由系统通知栏展示，应用内不再弹出提示，下次启动或切至后台后自动完成更新；\n• 优化离线使用体验：无网络时仍可正常使用本地标签编辑功能，在线功能将提示网络不可用；\n• 精简多余校验流程，提升启动与使用流畅度。\n\nv6.2.15Beta · 30：\n• 新增离线模式：无网络时仍可使用本地标签编辑功能，在线功能将提示网络不可用；\n• 精简启动校验流程，提升启动与使用流畅度；\n• 优化音乐下载、第三方账号登录与注册体验，访问地址定时更新；\n• 重做用户反馈页面：支持文字、联系方式、错误日志与最多 5 张图片；\n• 优化应用更新体验：支持静默下载，下次启动或切至后台后自动生效。\n\nv6.2.15Beta · 29：\n• 整理项目结构，清理冗余注释与未使用代码；\n• 恢复简洁经典界面，移除实验性视觉风格；\n• 保留音乐下载、账号登录、应用更新与歌曲删除等功能。\n\nv1.0 — v5.0：\n• 实现本地音乐扫描、MP3 标签编辑、歌词与封面检索；\n• 完善歌曲、专辑、艺术家、文件夹四类视图；\n• 新增多字段编辑、歌词工具、简繁转换、标签历史与批量处理；\n• 支持 MP3、FLAC、M4A / MP4 标签读写；\n• 应用更名为「歌词标签」，新增用户协议与隐私政策确认；\n• 新增音乐下载、捐献二创作者页面与错误日志反馈。\n\nv6.0 — v6.2.14：\n• 重构底部导航与页面过渡，优化界面布局与安全区适配；\n• 新增公告弹窗、版本更新推送与应用内下载覆盖安装；\n• 新增歌曲删除、每日一言与音乐下载双列结果页；\n• 完善登录注册、歌词与封面搜索、批量修改与标签历史；\n• 新增多语言界面，优化扫描速度、弹窗与输入框交互体验；\n• 修复歌曲封面闪现、状态栏遮挡等问题。";
     private static final String TXT_DECL = "1. 本软件为开源学习项目，仅用于学习、研究与技术交流，不提供任何形式的商业服务或保证。\n2. 用户应自行承担使用本软件的全部风险与责任；因使用本软件产生的任何直接或间接损失，开发者不承担责任。\n3. 「音乐标签」的名称与相关权利归原作者 vincentlwc 所有；本软件与原作者无任何官方关联。\n4. 本软件不会收集用户的个人隐私信息；反馈内容、主动附带的错误日志与图片仅用于排查问题与支撑软件更新迭代。\n5. 本软件支持离线使用：无网络时本地标签编辑功能仍可正常使用，在线功能需在联网环境下使用。";
 
     @Override
@@ -32,11 +32,11 @@ public class AboutActivity extends BaseActivity {
         LinearLayout card = Ui.card(this);
         card.setPadding(Ui.dp(this, 16.0f), Ui.dp(this, 16.0f), Ui.dp(this, 16.0f), Ui.dp(this, 14.0f));
         card.addView(Ui.text(this, HotHooks.appName(this, "歌词标签"), 18.0f, true, Theme.label(this)));
-        TextView text = Ui.text(this, "版本 v6.2.16Beta · 开源学习项目", 13.5f, false, Theme.accent(this));
+        TextView text = Ui.text(this, "版本 v" + AppInfo.VERSION_NAME + " · 开源学习项目", 13.5f, false, Theme.accent(this));
         LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(-1, -2);
         layoutParams.topMargin = Ui.dp(this, 4.0f);
         card.addView(text, layoutParams);
-        TextView text2 = Ui.text(this, "应用包名：com.xjcheng.musictageditor.glass\n更新日期：2026-12-28", 13.0f, false, Theme.label2(this));
+        TextView text2 = Ui.text(this, "应用包名：com.xjcheng.musictageditor.glass\n更新日期：2026-12-30", 13.0f, false, Theme.label2(this));
         text2.setLineSpacing(Ui.dp(this, 2.0f), 1.2f);
         LinearLayout.LayoutParams layoutParams2 = new LinearLayout.LayoutParams(-1, -2);
         layoutParams2.topMargin = Ui.dp(this, 8.0f);

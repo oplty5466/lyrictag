@@ -92,7 +92,7 @@ public class GlassDrawable extends Drawable {
         clipPath.addRoundRect(this.rect, min, min, android.graphics.Path.Direction.CW);
         canvas.clipPath(clipPath);
         this.noisePaint.setShader(new BitmapShader(noise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT));
-        this.noisePaint.setAlpha(this.dark ? 12 : 8);
+        this.noisePaint.setAlpha(this.dark ? 8 : 5);
         canvas.drawRect(this.rect, this.noisePaint);
         canvas.restoreToCount(save);
 

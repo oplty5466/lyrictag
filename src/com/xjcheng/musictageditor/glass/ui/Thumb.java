@@ -92,6 +92,28 @@ public final class Thumb {
         });
     }
 
+    /** 优先加载主链接，失败时自动回退到备份链接；两者都失败时保留原有占位图。 */
+    public static void loadUrlWithFallback(ImageView imageView, final String primary, final String fallback) {
+        if ((primary == null || primary.isEmpty()) && (fallback == null || fallback.isEmpty())) {
+            imageView.setTag(null);
+            return;
+        }
+        if (primary == null || primary.isEmpty()) {
+            loadUrl(imageView, fallback);
+            return;
+        }
+        load("urlfb:" + primary + "|" + fallback, imageView, new Loader() {
+            @Override
+            public Bitmap load() {
+                Bitmap b = Thumb.fetchUrl(primary);
+                if (b == null && fallback != null && !fallback.isEmpty()) {
+                    b = Thumb.fetchUrl(fallback);
+                }
+                return b;
+            }
+        });
+    }
+
     private static Bitmap fetchUrl(String str) {
         HttpURLConnection conn = null;
         try {

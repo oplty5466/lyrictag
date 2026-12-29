@@ -1,5 +1,7 @@
 package com.xjcheng.musictageditor.glass.data;
 
+import com.xjcheng.musictageditor.glass.AppInfo;
+
 import android.content.ContentResolver;
 import android.content.Context;
 import android.database.Cursor;
@@ -136,7 +138,7 @@ public final class FeedbackApi {
                         conn.setDoOutput(true);
                         conn.setFixedLengthStreamingMode(payload.length);
                         conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                        conn.setRequestProperty("User-Agent", "LyricTag/6.2.15Beta");
+                        conn.setRequestProperty("User-Agent", AppInfo.USER_AGENT);
                         OutputStream out = conn.getOutputStream();
                         out.write(payload);
                         out.flush();
@@ -191,9 +193,9 @@ public final class FeedbackApi {
     private static String versionName(Context context) {
         try {
             String v = context.getPackageManager().getPackageInfo(context.getPackageName(), 0).versionName;
-            return v == null ? "6.2.15Beta" : v;
+            return v == null ? AppInfo.VERSION_NAME : v;
         } catch (Throwable th) {
-            return "6.2.15Beta";
+            return AppInfo.VERSION_NAME;
         }
     }
 

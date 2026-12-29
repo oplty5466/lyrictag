@@ -27,7 +27,7 @@ public class WebViewActivity extends BaseActivity {
 
     private WebView webView;
     private ProgressBar progressBar;
-    private static final String HIDE_HOME_JS = "(function(){try{var o=location.origin;var as=document.querySelectorAll('a');for(var i=0;i<as.length;i++){var a=as[i];var t=(a.textContent||'').replace(/\\s+/g,'');var h=a.getAttribute('href')||'';if(t.indexOf('回首页')>=0||t.indexOf('返回首页')>=0){a.style.display='none';}if(h==='/'||h==='/index'||h===o+'/'||h.indexOf(o+'/?')===0){a.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();},true);}}}catch(e){}})();";
+
     private TextView authAction;
     private boolean authToggle;
     private boolean sawAuthPage;
@@ -95,7 +95,7 @@ public class WebViewActivity extends BaseActivity {
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        settings.setUserAgentString(settings.getUserAgentString() + " LyricTag/6.2.15Beta");
+        settings.setUserAgentString(settings.getUserAgentString() + " " + AppInfo.USER_AGENT);
 
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(this.webView, true);
@@ -116,13 +116,19 @@ public class WebViewActivity extends BaseActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 WebViewActivity.this.progressBar.setVisibility(View.GONE);
+                if (url != null && url.contains("/music/") && !url.contains("/login") && !url.contains("/register")) {
+                    try {
+                        MusicWebCleaner.applyForMusic(view, url);
+                    } catch (Throwable ignored) {
+                    }
+                }
                 if (WebViewActivity.this.authToggle) {
                     boolean isRegister = url != null && url.contains("/register");
                     boolean isLogin = url != null && url.contains("/login");
                     if (isLogin || isRegister) {
                         WebViewActivity.this.sawAuthPage = true;
                         try {
-                            view.evaluateJavascript(HIDE_HOME_JS, null);
+                            MusicWebCleaner.applyForAuth(view);
                         } catch (Throwable ignored) {
                         }
                     }

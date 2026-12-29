@@ -1,5 +1,7 @@
 package com.xjcheng.musictageditor.glass.data;
 
+import com.xjcheng.musictageditor.glass.AppInfo;
+
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
@@ -233,7 +235,7 @@ public final class ErrorLog {
     }
 
     public static String buildReport(Context context) {
-        StringBuilder sb = new StringBuilder("歌词标签 v6.2.15Beta 错误日志\n设备：");
+        StringBuilder sb = new StringBuilder("歌词标签 v" + AppInfo.VERSION_NAME + " 错误日志\n设备：");
         sb.append(Build.MANUFACTURER);
         sb.append(" ");
         sb.append(Build.MODEL);

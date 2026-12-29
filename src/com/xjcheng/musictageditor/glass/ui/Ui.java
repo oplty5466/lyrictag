@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -126,10 +127,23 @@ public final class Ui {
         return gradientDrawable;
     }
 
+    public static GradientDrawable accentPill(Context context, float f) {
+        GradientDrawable gradientDrawable = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Theme.accent(context), Theme.accent2(context)});
+        gradientDrawable.setCornerRadius(dp(context, f));
+        return gradientDrawable;
+    }
+
+    public static GradientDrawable heroBackground(Context context) {
+        GradientDrawable gradientDrawable = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{Theme.heroStart(context), Theme.heroEnd(context)});
+        gradientDrawable.setCornerRadius(dp(context, 24.0f));
+        gradientDrawable.setStroke(Math.max(1, dp(context, 1.0f)), Theme.glassBorder(context));
+        return gradientDrawable;
+    }
+
     public static LinearLayout card(Context context) {
         LinearLayout linearLayout = new LinearLayout(context);
         linearLayout.setOrientation(1);
-        linearLayout.setBackground(new GlassDrawable(context, dp(context, 16.0f)));
+        linearLayout.setBackground(new GlassDrawable(context, dp(context, 20.0f)));
         return linearLayout;
     }
 
@@ -268,8 +282,9 @@ public final class Ui {
     public static TextView primaryButton(Context context, String str) {
         TextView text = text(context, str, 16.0f, true, -1);
         text.setGravity(17);
-        text.setPadding(dp(context, 16.0f), dp(context, 12.0f), dp(context, 16.0f), dp(context, 12.0f));
-        text.setBackground(roundBg(context, Theme.accent(context), 10.0f));
+        text.setPadding(dp(context, 18.0f), dp(context, 14.0f), dp(context, 18.0f), dp(context, 14.0f));
+        text.setBackground(accentPill(context, 24.0f));
+        text.setElevation(dp(context, 2.0f));
         text.setClickable(true);
         touchScale(text);
         return text;
@@ -278,9 +293,9 @@ public final class Ui {
     public static TextView tintButton(Context context, String str) {
         TextView text = text(context, str, 15.0f, true, Theme.accent(context));
         text.setGravity(17);
-        text.setPadding(dp(context, 12.0f), dp(context, 10.0f), dp(context, 12.0f), dp(context, 10.0f));
+        text.setPadding(dp(context, 16.0f), dp(context, 11.0f), dp(context, 16.0f), dp(context, 11.0f));
         text.setSingleLine(true);
-        text.setBackground(roundBg(context, Theme.fill(context), 10.0f));
+        text.setBackground(roundBg(context, Theme.fill(context), 22.0f));
         text.setClickable(true);
         touchScale(text);
         return text;
@@ -319,8 +334,8 @@ public final class Ui {
         editText.setHintTextColor(Theme.label3(context));
         editText.setTextColor(Theme.label(context));
         editText.setTextSize(2, 16.0f);
-        bindFocusEffect(editText, new FocusDrawable(context, 10.0f, false));
-        editText.setPadding(dp(context, 12.0f), dp(context, 10.0f), dp(context, 12.0f), dp(context, 10.0f));
+        bindFocusEffect(editText, new FocusDrawable(context, 16.0f, false));
+        editText.setPadding(dp(context, 14.0f), dp(context, 12.0f), dp(context, 14.0f), dp(context, 12.0f));
         editText.setSingleLine(true);
         return editText;
     }
@@ -337,9 +352,9 @@ public final class Ui {
     }
 
     public static TextView chip(Context context, String str, boolean z) {
-        TextView text = text(context, str, 14.0f, z, z ? -1 : Theme.label(context));
+        TextView text = text(context, str, 14.5f, z, z ? -1 : Theme.label(context));
         text.setGravity(17);
-        text.setPadding(dp(context, 12.0f), dp(context, 8.0f), dp(context, 12.0f), dp(context, 8.0f));
+        text.setPadding(dp(context, 14.0f), dp(context, 9.0f), dp(context, 14.0f), dp(context, 9.0f));
         text.setSingleLine(true);
         text.setClickable(true);
         styleChip(context, text, z);
@@ -349,11 +364,11 @@ public final class Ui {
 
     public static void styleChip(Context context, TextView textView, boolean z) {
         if (z) {
-            textView.setBackground(roundBg(context, Theme.accent(context), 10.0f));
+            textView.setBackground(accentPill(context, 18.0f));
             textView.setTextColor(-1);
             textView.setTypeface(Typeface.DEFAULT_BOLD);
         } else {
-            textView.setBackground(roundBg(context, Theme.fill(context), 10.0f));
+            textView.setBackground(roundBg(context, Theme.fill(context), 18.0f));
             textView.setTextColor(Theme.label(context));
             textView.setTypeface(Typeface.DEFAULT);
         }
@@ -388,6 +403,7 @@ public final class Ui {
             public boolean onTouch(final View view2, MotionEvent motionEvent) {
                 int actionMasked = motionEvent.getActionMasked();
                 if (actionMasked == 0) {
+                    try { view2.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); } catch (Throwable ignored) { }
                     view2.animate().cancel();
                     view2.animate().scaleX(0.97f).scaleY(0.88f).alpha(0.88f).setDuration(48L).setInterpolator(new DecelerateInterpolator()).withEndAction(new Runnable() {
                         @Override
@@ -418,6 +434,7 @@ public final class Ui {
             public boolean onTouch(final View view2, MotionEvent motionEvent) {
                 int actionMasked = motionEvent.getActionMasked();
                 if (actionMasked == 0) {
+                    try { view2.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP); } catch (Throwable ignored) { }
                     view2.animate().cancel();
                     view2.animate().scaleX(0.985f).scaleY(0.935f).alpha(0.84f).setDuration(50L).setInterpolator(new DecelerateInterpolator()).withEndAction(new Runnable() {
                         @Override
