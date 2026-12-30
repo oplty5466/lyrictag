@@ -15,8 +15,8 @@ jobs:
     steps:
       - name: Download signed artifacts
         run: |
-          curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R7.apk" "https://aka.doubaocdn.com/s/23qpmSslTs"
-          curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R7-Source.zip" "https://aka.doubaocdn.com/s/ILr8rshePy"
+          curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R7.apk" "https://aka.doubaocdn.com/s/X8jyOCsMkf"
+          curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R7-Source.zip" "https://aka.doubaocdn.com/s/HpLliCrgsm"
           sha256sum LyricTag-6.2.18Beta-R7.apk LyricTag-6.2.18Beta-R7-Source.zip > SHA256SUMS.txt
       - name: Create or update release
         env:
