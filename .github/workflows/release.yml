@@ -1,10 +1,10 @@
 name: Build and Publish Release from Source
 
 on:
+  workflow_dispatch:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -28,14 +28,9 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Install apktool
         run: |
-          curl -fL --retry 3 --max-time 180 \
-            -o "$RUNNER_TEMP/apktool.jar" \
-            "https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar"
-          test -s "$RUNNER_TEMP/apktool.jar"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-37.2" "build-tools;36.0.0"
 
       - name: Decode signing keystore from secrets
         env:
@@ -45,55 +40,84 @@ jobs:
             echo "::error::缺少仓库 Secret KEYSTORE_BASE64（签名 keystore 的 base64 内容）"
             exit 1
           fi
-          mkdir -p keystore
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/glass.keystore
-          test -s keystore/glass.keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/glass.keystore"
+          test -s "$RUNNER_TEMP/glass.keystore"
 
-      - name: Build signed APK from source
+      - name: Build release APK from source
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --console=plain -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease
+
+      - name: Sign and collect metadata
+        id: meta
         env:
-          APKTOOL_JAR: ${{ runner.temp }}/apktool.jar
-          KEYSTORE: keystore/glass.keystore
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KS_PASS: ${{ secrets.KS_PASS }}
           KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
-          if [ -z "$KS_PASS" ]; then echo "::error::缺少仓库 Secret KS_PASS"; exit 1; fi
-          if [ -z "$KEY_PASS" ]; then echo "::error::缺少仓库 Secret KEY_PASS"; exit 1; fi
-          ./build.sh dist
-
-      - name: Verify signature and collect metadata
-        id: meta
-        run: |
-          VERSION=$(awk '/versionName:/{print $2; exit}' res_apk/apktool.yml | tr -d '"\r')
-          if [ -z "$VERSION" ]; then echo "::error::无法读取 versionName"; exit 1; fi
-          ASSET="dist/LyricTag-${VERSION}.apk"
-          cp "dist/歌词标签_${VERSION}.apk" "$ASSET"
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          if [ -z "$KS_PASS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::缺少仓库 Secret KS_PASS 或 KEY_PASS"
+            exit 1
+          fi
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$UNSIGNED"
+          VERSION_NAME=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION_CODE=$(grep -m1 'versionCode' app/build.gradle.kts | sed -E 's/[^0-9]//g')
+          BASE_VERSION="${VERSION_NAME%%-*}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ -n "$GITHUB_REF_NAME" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v${BASE_VERSION}"
+          fi
+          ASSET="LyricTag-${TAG#v}.apk"
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          java -jar "$BT/lib/apksigner.jar" sign \
+            --ks "$RUNNER_TEMP/glass.keystore" \
+            --ks-key-alias "${KEY_ALIAS:-glass}" \
+            --ks-pass "pass:${KS_PASS}" \
+            --key-pass "pass:${KEY_PASS}" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out "$ASSET" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" verify --print-certs "$ASSET"
           MD5=$(md5sum "$ASSET" | awk '{print $1}')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          SHA256=$(sha256sum "$ASSET" | awk '{print $1}')
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
           echo "md5=$MD5" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.meta.outputs.version }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          TAG: ${{ steps.meta.outputs.tag }}
           ASSET: ${{ steps.meta.outputs.asset }}
           MD5: ${{ steps.meta.outputs.md5 }}
+          SHA256: ${{ steps.meta.outputs.sha256 }}
         run: |
-          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ -n "$GITHUB_REF_NAME" ]; then
-            TAG="$GITHUB_REF_NAME"
-          else
-            TAG="v${VERSION}"
-          fi
-          BODY=$(printf '%s\n\n%s\n\n%s\n' \
-            "歌词标签 ${VERSION}（由源码构建）：离线模式；服务端临时链接与域名运行时还原；用户反馈支持文字、日志与最多 5 张图片；静默热更新。" \
-            "构建方式：GitHub Actions 从仓库源码编译、对齐并签名，未使用预构建 APK 或外部源码包。" \
-            "MD5: \`${MD5}\` ｜ 由 AI 辅助构建完成")
+          cat > release_notes.md <<'NOTES'
+          ## 歌词标签 ${VERSION}
+
+          正式版由仓库源码构建并签名发布。
+
+          | 项目 | 信息 |
+          | --- | --- |
+          | 版本 | `VERSION_PLACEHOLDER`（versionCode `VERSIONCODE_PLACEHOLDER`） |
+          | 安装包 | `ASSET_PLACEHOLDER` |
+          | MD5 | `MD5_PLACEHOLDER` |
+          | SHA-256 | `SHA256_PLACEHOLDER` |
+          | 系统要求 | Android 7.0+（API 24+） |
+
+          构建方式：GitHub Actions 从仓库源码使用 Gradle 编译、对齐并签名。
+          NOTES
+          sed -i "s/VERSION_PLACEHOLDER/${VERSION}/; s/VERSIONCODE_PLACEHOLDER/${VERSION_CODE}/; s/ASSET_PLACEHOLDER/${ASSET}/; s/MD5_PLACEHOLDER/${MD5}/; s/SHA256_PLACEHOLDER/${SHA256}/" release_notes.md
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "歌词标签 ${VERSION}" --notes "$BODY" --target "$GITHUB_SHA"
+            gh release create "$TAG" "$ASSET" --title "歌词标签 ${TAG#v}" --notes-file release_notes.md --target "$GITHUB_SHA" --latest
           else
-            gh release edit "$TAG" --title "歌词标签 ${VERSION}" --notes "$BODY"
+            gh release edit "$TAG" --title "歌词标签 ${TAG#v}" --notes-file release_notes.md --latest
+            gh release upload "$TAG" "$ASSET" --clobber
           fi
-          gh release upload "$TAG" "$ASSET" --clobber

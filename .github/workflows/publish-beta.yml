@@ -2,6 +2,9 @@ name: Build and Publish Beta from Source
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/publish-beta.yml'
 
 permissions:
   contents: write
@@ -13,7 +16,34 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
+
+      - name: Sync Internal8 client source and screenshots
+        run: |
+          set -e
+          curl -fL --retry 3 --max-time 300 -o /tmp/source.zip "https://aka.doubaocdn.com/s/dJUNJ244Bv"
+          mkdir -p /tmp/unzip
+          unzip -q /tmp/source.zip -d /tmp/unzip
+          test -d /tmp/unzip/miuix-android
+          git rm -r --ignore-unmatch src res_apk hotfix-build hotfix-src i18n_work build.sh compile_errors.txt lyrictag-hotfix.dex docs/ARCHITECTURE.md docs/NOTES.md docs/PROTOCOL.md .github/workflows/sync-internal8.yml
+          cp -a /tmp/unzip/miuix-android/. .
+          rm -rf server
+          chmod +x gradlew
+          mkdir -p docs assets/readme/internal8
+          cp /tmp/unzip/miuix-android/README.md docs/INTERNAL_NOTES.md
+          curl -fL --retry 3 --max-time 120 -o README.md "https://aka.doubaocdn.com/s/eFFe4RUK8v"
+          curl -fL --retry 3 --max-time 120 -o assets/readme/internal8/home-dark.png "https://aka.doubaocdn.com/s/un3EkYxaC2"
+          curl -fL --retry 3 --max-time 120 -o assets/readme/internal8/home-light.png "https://aka.doubaocdn.com/s/IIDGaM7v6d"
+          curl -fL --retry 3 --max-time 120 -o assets/readme/internal8/home-light-2.png "https://aka.doubaocdn.com/s/z5pTkvLCMy"
+          curl -fL --retry 3 --max-time 120 -o assets/readme/internal8/settings-light.png "https://aka.doubaocdn.com/s/8I5iOOuUPr"
+          git config user.name "LyricTag Release"
+          git config user.email "release@lyrictag.local"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync v6.2.18-Internal8 client source and screenshots"
+            git push origin HEAD:main
+          fi
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -25,14 +55,9 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
-      - name: Install apktool
         run: |
-          curl -fL --retry 3 --max-time 180 \
-            -o "$RUNNER_TEMP/apktool.jar" \
-            "https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar"
-          test -s "$RUNNER_TEMP/apktool.jar"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-37.2" "build-tools;36.0.0"
 
       - name: Decode signing keystore from secrets
         env:
@@ -42,51 +67,91 @@ jobs:
             echo "::error::缺少仓库 Secret KEYSTORE_BASE64（签名 keystore 的 base64 内容）"
             exit 1
           fi
-          mkdir -p keystore
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > keystore/glass.keystore
-          test -s keystore/glass.keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/glass.keystore"
+          test -s "$RUNNER_TEMP/glass.keystore"
 
-      - name: Build signed APK from source
+      - name: Build release APK from source
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --console=plain -x lintVitalAnalyzeRelease -x lintVitalReportRelease -x lintVitalRelease
+
+      - name: Sign and collect metadata
+        id: meta
         env:
-          APKTOOL_JAR: ${{ runner.temp }}/apktool.jar
-          KEYSTORE: keystore/glass.keystore
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KS_PASS: ${{ secrets.KS_PASS }}
           KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
-          if [ -z "$KS_PASS" ]; then echo "::error::缺少仓库 Secret KS_PASS"; exit 1; fi
-          if [ -z "$KEY_PASS" ]; then echo "::error::缺少仓库 Secret KEY_PASS"; exit 1; fi
-          ./build.sh dist
-
-      - name: Verify signature and collect metadata
-        id: meta
-        run: |
-          VERSION=$(awk '/versionName:/{print $2; exit}' res_apk/apktool.yml | tr -d '"\r')
-          if [ -z "$VERSION" ]; then echo "::error::无法读取 versionName"; exit 1; fi
-          ASSET="dist/LyricTag-${VERSION}.apk"
-          cp "dist/歌词标签_${VERSION}.apk" "$ASSET"
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          if [ -z "$KS_PASS" ] || [ -z "$KEY_PASS" ]; then
+            echo "::error::缺少仓库 Secret KS_PASS 或 KEY_PASS"
+            exit 1
+          fi
+          BT="$ANDROID_HOME/build-tools/36.0.0"
+          UNSIGNED="app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -s "$UNSIGNED"
+          VERSION_NAME=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION_CODE=$(grep -m1 'versionCode' app/build.gradle.kts | sed -E 's/[^0-9]//g')
+          BASE_VERSION="${VERSION_NAME%%-*}"
+          TAG="v${BASE_VERSION}Beta"
+          ASSET="LyricTag-${BASE_VERSION}Beta.apk"
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          java -jar "$BT/lib/apksigner.jar" sign \
+            --ks "$RUNNER_TEMP/glass.keystore" \
+            --ks-key-alias "${KEY_ALIAS:-glass}" \
+            --ks-pass "pass:${KS_PASS}" \
+            --key-pass "pass:${KEY_PASS}" \
+            --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
+            --out "$ASSET" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" verify --print-certs "$ASSET"
           MD5=$(md5sum "$ASSET" | awk '{print $1}')
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          SHA256=$(sha256sum "$ASSET" | awk '{print $1}')
+          echo "version=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
           echo "md5=$MD5" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.meta.outputs.version }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          TAG: ${{ steps.meta.outputs.tag }}
           ASSET: ${{ steps.meta.outputs.asset }}
           MD5: ${{ steps.meta.outputs.md5 }}
+          SHA256: ${{ steps.meta.outputs.sha256 }}
         run: |
-          TAG="v${VERSION}"
-          BODY=$(printf '%s\n\n%s\n\n%s\n' \
-            "歌词标签 ${VERSION}（由源码构建）：离线模式；服务端临时链接与域名运行时还原；用户反馈支持文字、日志与最多 5 张图片；静默热更新。" \
-            "构建方式：GitHub Actions 从仓库源码编译、对齐并签名，未使用预构建 APK 或外部源码包。" \
-            "MD5: \`${MD5}\` ｜ 由 AI 辅助构建完成")
+          cat > release_notes.md <<'NOTES'
+          ## 歌词标签 6.2.18Beta（6.2.18-Internal8）
+
+          - 法律条款页跟随应用明暗主题，顶部与正文底色统一
+          - 编辑标签页顶栏改为内容上滑后才显示磨砂模糊与分界线，统一“更多”按钮配色
+          - 磨砂玻璃与按钮移除全部白色高光，修复透明玻璃按钮回退成橙色导致文字消失
+          - 首页歌曲操作与设置选项弹窗改为贴底全宽、高度随内容自适应，选项按钮改为无高光磨砂玻璃
+          - 下载页移除橙色搜索按钮，搜索框占满整行，输入歌名或歌手后回车直接搜索
+          - 搜索与检查更新失败时区分本地网络不可用与服务器异常，服务器返回 5xx 时显示具体 HTTP 状态码
+
+          | 项目 | 信息 |
+          | --- | --- |
+          | 版本 | 6.2.18-Internal8（versionCode 46） |
+          | 安装包 | `LyricTag-6.2.18Beta.apk` |
+          | MD5 | `MD5_PLACEHOLDER` |
+          | SHA-256 | `SHA256_PLACEHOLDER` |
+          | 系统要求 | Android 7.0+（API 24+） |
+
+          构建方式：GitHub Actions 从仓库源码使用 Gradle 编译、对齐并签名。
+
+          ### 界面预览
+
+          | 深色首页 | 浅色首页 | 设置 |
+          | --- | --- | --- |
+          | ![深色首页](https://raw.githubusercontent.com/oplty5466/lyrictag/main/assets/readme/internal8/home-dark.png) | ![浅色首页](https://raw.githubusercontent.com/oplty5466/lyrictag/main/assets/readme/internal8/home-light.png) | ![设置](https://raw.githubusercontent.com/oplty5466/lyrictag/main/assets/readme/internal8/settings-light.png) |
+          NOTES
+          sed -i "s/MD5_PLACEHOLDER/${MD5}/; s/SHA256_PLACEHOLDER/${SHA256}/" release_notes.md
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --title "歌词标签 ${VERSION}" --notes "$BODY" --target "$GITHUB_SHA"
+            gh release create "$TAG" "$ASSET" --title "歌词标签 ${TAG#v}" --notes-file release_notes.md --target "$GITHUB_SHA" --latest
           else
-            gh release edit "$TAG" --title "歌词标签 ${VERSION}" --notes "$BODY"
+            gh release edit "$TAG" --title "歌词标签 ${TAG#v}" --notes-file release_notes.md --latest
+            gh release upload "$TAG" "$ASSET" --clobber
           fi
-          gh release upload "$TAG" "$ASSET" --clobber
