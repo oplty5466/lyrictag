@@ -1,0 +1,39 @@
+name: Publish Beta Release
+
+on:
+  push:
+    paths:
+      - ".github/workflows/publish-r7.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Download signed artifacts
+        run: |
+          curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R7.apk" "https://aka.doubaocdn.com/s/23qpmSslTs"
+          curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R7-Source.zip" "https://aka.doubaocdn.com/s/ILr8rshePy"
+          sha256sum LyricTag-6.2.18Beta-R7.apk LyricTag-6.2.18Beta-R7-Source.zip > SHA256SUMS.txt
+      - name: Create or update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'EOF'
+          ### v6.2.18Beta · 6.2.18-R7 (versionCode 50)
+
+          - 启动自动检查更新，支持应用内下载安装包并调起系统安装器
+          - 支持强制更新：需完成下载并安装新版本后继续使用
+          - 新增卡密授权与安装包完整性校验
+          - 新增启动公告与代码热更新
+          - 编辑标签页浮动顶栏、未保存退出提醒与界面细节优化
+          EOF
+          if gh release view v6.2.18Beta --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit v6.2.18Beta --repo "$GITHUB_REPOSITORY" --title "v6.2.18Beta · R7" --notes-file notes.md --latest
+          else
+            gh release create v6.2.18Beta --repo "$GITHUB_REPOSITORY" --title "v6.2.18Beta · R7" --notes-file notes.md --latest
+          fi
+          gh release upload v6.2.18Beta --repo "$GITHUB_REPOSITORY" --clobber "LyricTag-6.2.18Beta-R7.apk" "LyricTag-6.2.18Beta-R7-Source.zip" SHA256SUMS.txt
