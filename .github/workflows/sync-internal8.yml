@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '.github/workflows/sync-internal8.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
