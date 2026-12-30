@@ -23,21 +23,21 @@
 <table align="center">
   <tr>
     <td align="center" width="50%">
-      <img src="assets/readme/internal8/home-dark.png" width="88%" alt="歌词标签深色首页">
+      <img src="https://aka.doubaocdn.com/s/un3EkYxaC2" width="88%" alt="歌词标签深色首页">
       <br><sub>深色模式 · 首页与每日一言</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/readme/internal8/home-light.png" width="88%" alt="歌词标签浅色首页">
+      <img src="https://aka.doubaocdn.com/s/IIDGaM7v6d" width="88%" alt="歌词标签浅色首页">
       <br><sub>浅色模式 · 歌曲列表与分类标签</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="assets/readme/internal8/home-light-2.png" width="88%" alt="歌词标签浅色首页列表">
+      <img src="https://aka.doubaocdn.com/s/z5pTkvLCMy" width="88%" alt="歌词标签浅色首页列表">
       <br><sub>列表滚动 · 磨砂玻璃卡片与底部导航</sub>
     </td>
     <td align="center" width="50%">
-      <img src="assets/readme/internal8/settings-light.png" width="88%" alt="歌词标签浅色设置页">
+      <img src="https://aka.doubaocdn.com/s/8I5iOOuUPr" width="88%" alt="歌词标签浅色设置页">
       <br><sub>设置 · 语言、主题模式与歌曲列表图片</sub>
     </td>
   </tr>
