@@ -13,12 +13,14 @@ jobs:
   publish:
     runs-on: ubuntu-24.04
     steps:
-      - name: Download signed artifacts
+      - name: Download and verify signed artifacts
         run: |
           curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R7.apk" "https://aka.doubaocdn.com/s/X8jyOCsMkf"
           curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R7-Source.zip" "https://aka.doubaocdn.com/s/HpLliCrgsm"
+          echo "e06524ecc9cc29dedc68acfe6212bb3f31bf1ed626d87776e52a03d1dec0c9cc  LyricTag-6.2.18Beta-R7.apk" | sha256sum -c -
+          echo "fe5e86040a6c33df21689121263ad8c8c8695db00f83ade81a5dc18bcd158fa8  LyricTag-6.2.18Beta-R7-Source.zip" | sha256sum -c -
           sha256sum LyricTag-6.2.18Beta-R7.apk LyricTag-6.2.18Beta-R7-Source.zip > SHA256SUMS.txt
-      - name: Create or update release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -32,8 +34,6 @@ jobs:
           - 编辑标签页浮动顶栏、未保存退出提醒与界面细节优化
           EOF
           if gh release view v6.2.18Beta --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit v6.2.18Beta --repo "$GITHUB_REPOSITORY" --title "v6.2.18Beta · R7" --notes-file notes.md --latest
-          else
-            gh release create v6.2.18Beta --repo "$GITHUB_REPOSITORY" --title "v6.2.18Beta · R7" --notes-file notes.md --latest
+            gh release delete v6.2.18Beta --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
           fi
-          gh release upload v6.2.18Beta --repo "$GITHUB_REPOSITORY" --clobber "LyricTag-6.2.18Beta-R7.apk" "LyricTag-6.2.18Beta-R7-Source.zip" SHA256SUMS.txt
+          gh release create v6.2.18Beta --repo "$GITHUB_REPOSITORY" --title "v6.2.18Beta · R7" --notes-file notes.md --latest "LyricTag-6.2.18Beta-R7.apk" "LyricTag-6.2.18Beta-R7-Source.zip" SHA256SUMS.txt
