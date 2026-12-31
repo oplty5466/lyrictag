@@ -15,25 +15,24 @@ jobs:
     steps:
       - name: Download and verify signed artifacts
         run: |
-          curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R7.apk" "https://aka.doubaocdn.com/s/X8jyOCsMkf"
-          curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R7-Source.zip" "https://aka.doubaocdn.com/s/HpLliCrgsm"
-          echo "e06524ecc9cc29dedc68acfe6212bb3f31bf1ed626d87776e52a03d1dec0c9cc  LyricTag-6.2.18Beta-R7.apk" | sha256sum -c -
-          echo "fe5e86040a6c33df21689121263ad8c8c8695db00f83ade81a5dc18bcd158fa8  LyricTag-6.2.18Beta-R7-Source.zip" | sha256sum -c -
-          sha256sum LyricTag-6.2.18Beta-R7.apk LyricTag-6.2.18Beta-R7-Source.zip > SHA256SUMS.txt
+          curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R8.apk" "https://aka.doubaocdn.com/s/YVs7zUMoUp"
+          curl -L --fail --retry 3 -o "LyricTag-6.2.18Beta-R8-Source.zip" "https://aka.doubaocdn.com/s/TZovRI9kAV"
+          echo "94a6ce2f61819ad9d09ce9028bcdbc6d991e906e1b286ac4c770c748f68929be  LyricTag-6.2.18Beta-R8.apk" | sha256sum -c -
+          echo "a8ac7a90bc22d6204d6d4c1f1793121d8609f6b39d08733b78dcf82ac03a779a  LyricTag-6.2.18Beta-R8-Source.zip" | sha256sum -c -
+          sha256sum LyricTag-6.2.18Beta-R8.apk LyricTag-6.2.18Beta-R8-Source.zip > SHA256SUMS.txt
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > notes.md <<'EOF'
-          ### v6.2.18Beta · 6.2.18-R7 (versionCode 50)
+          ### v6.2.18Beta · 6.2.18-R8 (versionCode 51)
 
-          - 启动自动检查更新，支持应用内下载安装包并调起系统安装器
-          - 支持强制更新：需完成下载并安装新版本后继续使用
-          - 新增卡密授权与安装包完整性校验
-          - 新增启动公告与代码热更新
-          - 编辑标签页浮动顶栏、未保存退出提醒与界面细节优化
+          - 启动时读取公告与卡密配置：总开关关闭或切换为公告弹窗模式时，不再要求卡密验证
+          - 仅在总开关开启且处于卡密模式时校验卡密，服务端同步修正关闭状态下的校验接口
+          - 后台关闭热更新后，客户端不再下载或应用本地待生效补丁
+          - 卡密验证页展示后台配置的购买提示
           EOF
           if gh release view v6.2.18Beta --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release delete v6.2.18Beta --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag
           fi
-          gh release create v6.2.18Beta --repo "$GITHUB_REPOSITORY" --title "v6.2.18Beta · R7" --notes-file notes.md --latest "LyricTag-6.2.18Beta-R7.apk" "LyricTag-6.2.18Beta-R7-Source.zip" SHA256SUMS.txt
+          gh release create v6.2.18Beta --repo "$GITHUB_REPOSITORY" --title "v6.2.18Beta · R8" --notes-file notes.md --latest "LyricTag-6.2.18Beta-R8.apk" "LyricTag-6.2.18Beta-R8-Source.zip" SHA256SUMS.txt
